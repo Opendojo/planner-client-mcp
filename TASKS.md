@@ -74,29 +74,28 @@ the upstream client is the `planner-client` library, not a local module tree.
 into MCP state; pure `domain` remains I/O-free (inherited from the library);
 `config` and `audit` are leaves; no MCP tools or local HTTP code yet.
 
-## G1 — Upstream client: wire contract
+## G1 — Upstream contract verification and retry
 
-- [ ] RED `tests/upstream_contract.rs`: exact `application/vnd.api+json`
-      (no params), `Accept`, `Authorization: Bearer …`, create/patch envelopes,
-      `id`-matches-path, `If-Match`, ETag extraction, numeric problem-detail
-      error parsing
-- [ ] `src/client/jsonapi.rs` — strict request/response envelopes,
-      `deny_unknown_fields` equivalent, ETag extraction
-- [ ] `src/client/auth.rs` — the only Bearer injection point; accepts an
-      in-memory credential from `main`, never from tool arguments
-- [ ] `src/client/http.rs` — base URL + `/api/v1` paths, timeout, transport
-- [ ] `src/client/error.rs` — HTTP/transport → stable client error kinds;
-      safe details (AGENTS.md §9)
-- [ ] `src/client/retry.rs` — bounded retries honoring `Retry-After`
-- [ ] `src/client/contract.rs` + vendored `openapi/planner.openapi.yaml`
-      copied from `planner-server`; drift test
-- [ ] tool annotations decision (#14) implemented as data in `mcp` later;
-      helper types here
-- [ ] gates green; `CHANGELOG.md` entry; TASKS.md updated
-- ⏸ checkpoint: lock retry policy (#12) before G2.
+Decision #12 was locked before code by ADR-0002. The wire implementation is
+the `planner-client` library (ADR-0001), so this group verifies it from this
+crate rather than duplicating `jsonapi`/`auth`/`http`/`error` modules.
 
-**G1 exit criterion:** mock-upstream contract suite green; no `mcp` module
-depends on HTTP details; no secret in any error message.
+- [x] RED `tests/upstream_contract.rs`: drive the façade `Client` with a fake
+      `Transport` and assert exact vendor media type, `Accept`, Bearer shape,
+      literal `page[number]`/`page[size]` keys, create/patch envelopes,
+      id-matches-path, `If-Match`, ETag derivation and numeric problem-detail /
+      `Retry-After` parsing
+- [x] `src/client/retry.rs` — `RetryPolicy`: max 2, only `is_retryable()`,
+      sleeps `retry_after()`, never retries 409/412/TLS (ADR-0002)
+- [x] vendored `openapi/planner.openapi.yaml` copied from `planner-server`;
+      drift test against the sibling artifact
+- [x] no local `jsonapi`/`auth`/`http`/`error` modules; stable tool-error
+      mapping and annotations (#14) move to G2
+- [x] gates green; `CHANGELOG.md` entry; TASKS.md updated
+- ⏸ checkpoint: G1 review before G2.
+
+**G1 exit criterion:** fake-transport contract suite green; retries bounded
+and tested; vendored spec matches upstream; no secret in any error message.
 
 ## G2 — MCP layer: tools over stdio
 
@@ -185,7 +184,7 @@ transport, resources and prompts.
 | 9 | ETag exposure | explicit `etag` arg; returned by get/create/update | locked |
 | 10 | Untrusted content policy | fenced data block, never instructions | locked |
 | 11 | Upstream contract source | vendored OpenAPI, drift-checked | locked |
-| 12 | Retry policy | max 2 retries, honor `Retry-After` | G1 — open |
+| 12 | Retry policy | max 2 retries via `RetryPolicy`, honor `Retry-After` | locked — ADR-0002 |
 | 13 | Local audit | append-only redacted JSONL, label not value | G3 — proposed |
 | 14 | Tool annotations | readOnly / destructive / idempotent / openWorld=false | G0 — proposed |
 | 15 | Key issuance | client never generates keys | locked |

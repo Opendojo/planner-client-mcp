@@ -26,3 +26,9 @@ first, follow SemVer, and match `version` in `Cargo.toml`. Binding rules:
   `is_tls_error`) (ADR-0001).
 - Wired `PLANNER_CA_FILE` through `ClientBuilder::ca_file`; TLS verification
   stays on and the crate never exposes an insecure option.
+- Added a fake-transport contract suite for the exact vendor media type, Bearer
+  shape, JSON:API envelopes, `If-Match`, ETag derivation and problem details.
+- Added `RetryPolicy`: at most two retries, honoring `Retry-After`, with no
+  retry on 409/412/TLS (ADR-0002).
+- Vendored `openapi/planner.openapi.yaml` from `planner-server` with a drift
+  test.

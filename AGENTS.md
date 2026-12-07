@@ -80,6 +80,7 @@ planner-client-mcp/                  ← single Cargo package (library + binary)
 │   ├── lib.rs                       ← crate root: pub mod domain, mcp, client, config, audit
 │   ├── domain.rs                    ← PURE façade: re-exports `planner_client::model`
 │   ├── client.rs                    ← thin façade over `planner_client::{Client, …}`
+│   │   └── retry.rs                 bounded retry policy (ADR-0002)
 │   ├── mcp.rs
 │   ├── mcp/
 │   │   ├── server.rs                stdio server, tool registration, annotations
@@ -395,8 +396,10 @@ property-test crates only when a specific test needs them.
   G0 via ADR-0001: it replaces the planned local `domain`/`client` trees and
   brings the HTTP stack, validation and model types with it — no second HTTP
   stack is selected here. `serde` + `serde_json` and `thiserror` are used by
-  config and audit; the MCP SDK, `tokio`, `tracing` + `tracing-subscriber`
-  remain to be justified when their layers are built. `tempfile` is dev-only.
+  config and audit; `tokio` (`time`/`macros`/`rt`) is justified at G1 by
+  ADR-0002 for the bounded retry sleep and its tests. The MCP SDK and
+  `tracing` + `tracing-subscriber` remain to be justified when their layers
+  are built. `tempfile` is dev-only.
 
 ## 14. Changelog
 
@@ -448,9 +451,9 @@ proposed, open, deferred, or out of scope. Delivery order is tracked in
 | 9 | ETag exposure | explicit `etag` arg on update/delete; returned by get/create/update | locked |
 | 10 | Untrusted content policy | fenced data block, never instructions; `mcp::content` is the enforcement point | locked |
 | 11 | Upstream contract source | vendored OpenAPI, drift-checked against `/api/v1/openapi.json` | locked |
-| 12 | Retry policy | max 2 retries, honor `Retry-After` | open — G1 |
+| 12 | Retry policy | max 2 retries via `RetryPolicy`, honor `Retry-After`; no retry on 409/412/TLS | locked — ADR-0002 |
 | 13 | Local audit | append-only redacted JSONL; `PLANNER_KEY_LABEL`, never key value | proposed — G3 |
-| 14 | Tool annotations | `readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint: false` | proposed — G1 |
+| 14 | Tool annotations | `readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint: false` | proposed — G2 |
 | 15 | Key issuance | client never generates keys; operator uses `planner-server keys` | locked |
 | 16 | Coverage thresholds | domain ≥ 90 / client ≥ 80 / mcp ≥ 70 / config ≥ 80 | proposed — ADR at G0 |
 | 17 | Loopback HTTP/SSE transport | deferred; stdio only in v1 | deferred |

@@ -216,7 +216,8 @@ Binding rules: [AGENTS.md](AGENTS.md). Mental model and diagrams:
 [ARCHITECTURE.md](ARCHITECTURE.md). Implementation checklist and open decisions:
 [TASKS.md](TASKS.md). Decisions: [`docs/adr/`](docs/adr/) — ADR-0001 records
 why the upstream HTTP client and task model come from `planner-client`
-instead of being duplicated in this crate.
+instead of being duplicated in this crate; ADR-0002 locks the bounded retry
+policy.
 
 ```bash
 ./script/ci-local.sh                 # all merge gates

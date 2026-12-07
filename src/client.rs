@@ -2,8 +2,10 @@
 //!
 //! The library owns JSON:API envelopes, the vendor media type, Bearer
 //! injection, ETag handling, transport and typed errors. This façade adds no
-//! business logic; MCP-specific retry, CA-file and error presentation policy
-//! belongs to this crate's own layers.
+//! business logic. MCP-specific error presentation belongs to the MCP layer;
+//! the bounded retry policy lives in [`retry`] (ADR-0002).
+
+pub mod retry;
 
 pub use planner_client::{
     Client, ClientBuilder, ETag, Error, ErrorKind, Method, Problem, Request, ReqwestTransport,

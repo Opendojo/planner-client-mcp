@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "planner": {
+      "command": "/usr/local/bin/planner-client-mcp",
+      "env": {
+        "PLANNER_BASE_URL": "https://planner.example",
+        "PLANNER_KEY_FILE": "/path/to/0600/key",
+        "PLANNER_KEY_LABEL": "local-agent",
+        "PLANNER_SCOPE": "read"
+      }
+    }
+  }
+}

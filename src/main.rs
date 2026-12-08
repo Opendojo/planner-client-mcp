@@ -62,6 +62,7 @@ async fn run() -> Result<(), StartupError> {
     }
 
     let config = Config::from_env()?;
+    planner_client_mcp::logging::init(&config.log_filter);
     let credential = Credential::from_env_and_config(&config)?;
     let client = build_client(&config, &credential)?;
     let audit = AuditWriter::new(&config.audit_file)?;

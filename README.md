@@ -188,9 +188,10 @@ legal, and the server decides authoritatively. See
 ## Security
 
 - **The AI never sees the key.** It is loaded once at startup, used only by the
-  HTTP layer, and redacted from logs, errors and audit records. Use one
-  upstream key per AI client so a leak can be revoked without disrupting
-  others (`planner-server keys revoke --name=…`).
+  HTTP layer, and redacted from logs, errors and audit records. The log writer
+  strips `planner_…` tokens, `sha256=`/`pepper=` values and URLs with userinfo
+  before emitting any line. Use one upstream key per AI client so a leak can
+  be revoked without disrupting others (`planner-server keys revoke --name=…`).
 - **Task text is untrusted.** A description written by another agent can try to
   instruct the AI that reads it. The bridge returns it only as quoted data,
   escapes control/tag-like sequences, and never interpolates it into tool

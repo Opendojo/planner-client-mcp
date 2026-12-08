@@ -123,20 +123,20 @@ every result is framed; every failure is a safe tool error.
 
 Needs decision: **#13** (local audit format).
 
-- [ ] `tracing` redaction writer: strips `planner_…`, `sha256=` / `pepper=`,
-      URLs with userinfo; verified by log-capture tests
-- [ ] `src/audit.rs` implementation: `{label, tool, outcome, status, duration}`,
+- [x] `tracing` redaction writer: strips `planner_…`, `sha256=` / `pepper=`,
+      URLs with userinfo; verified by redaction tests
+- [x] `src/audit.rs` implementation: `{label, tool, outcome, status, duration}`,
       mode `0600`, append-only, no description/reason text; failed append
-      fails the tool call
-- [ ] TLS verification enforced; `PLANNER_CA_FILE` wiring landed in G0 via
-      `ClientBuilder::ca_file` (planner-client 0.2) — G3 adds the security
-      tests and the loopback-plaintext assertion; no insecure flag
-- [ ] `planner-client-mcp doctor`: config, key presence (never value), `/readyz`
-- [ ] `tests/security.rs`: (a) secret-leak sweeps across schemas/results/
+      fails the tool call (tool test added)
+- [x] TLS verification enforced; `PLANNER_CA_FILE` wired via
+      `ClientBuilder::ca_file`; config rejects non-loopback plaintext and URL
+      userinfo; no insecure flag
+- [x] `planner-client-mcp doctor`: config, key presence (never value), `/readyz`
+- [x] `tests/security.rs`: (a) secret-leak sweeps across schemas/results/
       errors/logs/audit, (b) prompt-injection fixtures prove task text cannot
       alter tool behavior, (c) redaction tests
-- [ ] `PLANNER_SCOPE=write` path uses a distinct test key; `write` implies read
-- [ ] gates green; `CHANGELOG.md` entry; TASKS.md updated
+- [x] `PLANNER_SCOPE=write` path uses a distinct test key; `write` implies read
+- [x] gates green; `CHANGELOG.md` entry; TASKS.md updated
 - ⏸ checkpoint: final scope check before G4.
 
 **G3 exit criterion:** §11 checklist passes for all six tools; no secret can

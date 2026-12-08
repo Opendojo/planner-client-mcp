@@ -41,3 +41,10 @@ first, follow SemVer, and match `version` in `Cargo.toml`. Binding rules:
   text and upstream detail never reach tool descriptions or prompts.
 - Added real-stdio tool tests with a mock upstream, including scope gating,
   annotations, injected text framing and audit redaction.
+- Added a redacting log writer that strips key tokens, hashes/peppers and URL
+  userinfo before any log line is emitted (§11).
+- Added `tests/security.rs`: secret sweeps over schemas, errors, logs and
+  audit, plus prompt-injection framing fixtures and TLS/URL guards.
+- Made a failed audit append fail the tool call and verified it over stdio.
+- `doctor` now checks configuration, key presence and upstream `/readyz`
+  without echoing the credential.

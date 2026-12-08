@@ -137,15 +137,27 @@ struct Harness {
 }
 
 async fn harness(scope: &str, dir: &std::path::Path) -> Harness {
+    harness_with_audit(scope, dir, dir.join("audit.jsonl")).await
+}
+
+async fn harness_with_audit(
+    scope: &str,
+    _dir: &std::path::Path,
+    audit_path: std::path::PathBuf,
+) -> Harness {
     let upstream = mock_upstream().await;
-    let audit_path = dir.join("audit.jsonl");
+    let key = if scope == "write" {
+        "planner_test_write_key"
+    } else {
+        KEY
+    };
     let mut command = Command::new(env!("CARGO_BIN_EXE_planner-client-mcp"));
     command
         .env(
             "PLANNER_BASE_URL",
             format!("http://127.0.0.1:{}", upstream.port),
         )
-        .env("PLANNER_API_KEY", KEY)
+        .env("PLANNER_API_KEY", key)
         .env("PLANNER_SCOPE", scope)
         .env("PLANNER_KEY_LABEL", "local-agent")
         .env("PLANNER_AUDIT_FILE", &audit_path)
@@ -239,6 +251,7 @@ async fn task_results_are_framed_data_and_audit_is_redacted() {
     assert!(audit.contains("planner_get_task"));
     assert!(audit.contains("local-agent"));
     assert!(!audit.contains(KEY));
+    assert!(!audit.contains("planner_test_write_key"));
 }
 
 #[tokio::test]
@@ -257,6 +270,19 @@ async fn missing_etag_is_a_safe_tool_error() {
     let message = text(&result);
     assert!(message.contains("invalid_arguments") || message.contains("etag"));
     assert!(!message.contains(KEY));
+}
+
+#[tokio::test]
+async fn a_failed_audit_append_fails_the_tool_call() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let app = harness_with_audit("read", dir.path(), dir.path().to_path_buf()).await;
+    let result = app
+        ._client
+        .call_tool(CallToolRequestParams::new("planner_health"))
+        .await
+        .expect("call");
+    assert_eq!(result.is_error, Some(true));
+    assert!(text(&result).contains("audit_write_failed"));
 }
 
 #[tokio::test]

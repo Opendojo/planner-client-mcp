@@ -94,7 +94,8 @@ planner-client-mcp/                  ← single Cargo package (library + binary)
 │   ├── config/
 │   │   ├── env.rs                   env parsing + validation
 │   │   └── credentials.rs           key file/env loading, 0600, label for audit
-│   └── audit.rs                     ← LEAF: append-only redacted JSONL writer
+│   ├── audit.rs                     ← LEAF: append-only redacted JSONL writer
+│   └── logging.rs                   ← LEAF: redacting log writer (§11)
 └── tests/
     ├── mcp_tools.rs                 stdio client drives every tool against a mock upstream
     ├── upstream_contract.rs         exact wire assertions (envelopes, headers, ETags)
@@ -396,10 +397,11 @@ property-test crates only when a specific test needs them.
   G0 via ADR-0001: it replaces the planned local `domain`/`client` trees and
   brings the HTTP stack, validation and model types with it — no second HTTP
   stack is selected here. `serde` + `serde_json` and `thiserror` are used by
-  config and audit; `tokio` (`time`/`macros`/`rt`) is justified at G1 by
-  ADR-0002 for the bounded retry sleep and its tests. The MCP SDK and
-  `tracing` + `tracing-subscriber` remain to be justified when their layers
-  are built. `tempfile` is dev-only.
+  config and audit; `tokio` (`time`/`macros`/`rt-multi-thread`/`process`) is
+  justified at G1 by
+  ADR-0002 for the bounded retry sleep and its tests; `rmcp` is pinned at G2
+  by ADR-0003. `tracing` + `tracing-subscriber` are justified at G3 by the
+  redacting log writer (§11). `tempfile` is dev-only.
 
 ## 14. Changelog
 

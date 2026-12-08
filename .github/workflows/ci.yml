@@ -5,83 +5,142 @@ on:
     branches: [main]
   pull_request:
 
-env:
-  CARGO_TERM_COLOR: always
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   gates:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # The dependency and contract checks need the sibling checkouts at the
+      # paths pinned in Cargo.toml and openapi/ (ADR-0001, ADR-0008).
+      - uses: actions/checkout@v7
         with:
           path: planner-client-mcp
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Opendojo/planner-client-rust
           ref: v0.2.0
           path: planner-client-rust
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Opendojo/planner-server
           ref: main
           path: planner-server
 
-      - uses: dtolnay/rust-toolchain@1.100.1
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
         with:
-          components: rustfmt, clippy, llvm-tools-preview
-      - name: Install audit tools
-        run: |
-          # These tools' own dependency trees do not build on 1.100.1; build
-          # them with stable while the project itself stays on 1.100.1.
-          rustup toolchain install stable --profile minimal
-          cargo +stable install cargo-llvm-cov --locked
-          cargo +stable install cargo-audit --version 0.22.0 --locked
-          cargo +stable install cargo-deny --version 0.20.2 --locked
+          toolchain: "1.100.1"
+          components: rustfmt, clippy
+
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: planner-client-mcp -> target
 
+      - name: Install supply-chain and coverage tools
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit,cargo-deny,cargo-llvm-cov
+
       - name: Format
         working-directory: planner-client-mcp
-        run: cargo fmt --all -- --check
-      - name: Clippy
+        run: cargo fmt --all --check
+      - name: Lint
         working-directory: planner-client-mcp
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --all-targets --all-features -- -D warnings
       - name: Tests (includes OpenAPI drift, secret and injection suites)
         working-directory: planner-client-mcp
         run: cargo test --all-features
-      - name: Docs
+      - name: Documentation
         working-directory: planner-client-mcp
         run: cargo doc --no-deps --all-features
-      - name: Coverage floors
-        working-directory: planner-client-mcp
-        run: bash script/coverage-check.sh
       - name: Dependency audit
+        # RUSTSEC-2026-0543 is an INFO "unmaintained" notice with no patched
+        # version; ignored per deny.toml.
         working-directory: planner-client-mcp
-        run: cargo audit
+        run: cargo audit --ignore RUSTSEC-2026-0543
       - name: Dependency policy
         working-directory: planner-client-mcp
         run: cargo deny check
+      - name: Coverage thresholds
+        working-directory: planner-client-mcp
+        run: bash script/coverage-check.sh
+
+      - name: Upload coverage to Codecov
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: planner-client-mcp/target/coverage.lcov
+          slug: Opendojo/planner-client-mcp
+          fail_ci_if_error: false
+          verbose: true
 
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: planner-client-mcp
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Opendojo/planner-client-rust
           ref: v0.2.0
           path: planner-client-rust
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Opendojo/planner-server
           ref: main
           path: planner-server
-      - uses: dtolnay/rust-toolchain@1.100.1
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
       - name: Build the real server
         run: cargo build --manifest-path planner-server/Cargo.toml
       - name: End-to-end walkthrough and rate limit
         working-directory: planner-client-mcp
         run: cargo test --test e2e -- --ignored --nocapture
+
+  docs:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: gates
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: planner-client-mcp
+      - uses: actions/checkout@v7
+        with:
+          repository: Opendojo/planner-client-rust
+          ref: v0.2.0
+          path: planner-client-rust
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+      - name: Build rustdoc
+        working-directory: planner-client-mcp
+        run: cargo doc --no-deps --all-features
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: planner-client-mcp/target/doc
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5

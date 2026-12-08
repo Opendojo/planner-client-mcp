@@ -1,5 +1,9 @@
 # Planner Client MCP
 
+[![docs](https://img.shields.io/badge/docs-rustdoc-blue)](https://Opendojo.github.io/planner-client-mcp/planner_client_mcp/)
+[![codecov](https://codecov.io/gh/Opendojo/planner-client-mcp/branch/main/graph/badge.svg)](https://codecov.io/gh/Opendojo/planner-client-mcp)
+[![CI workflow](https://github.com/opendojo/planner-client-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Opendojo/planner-client-mcp/actions)
+
 `planner-client-mcp` is a small local binary that exposes the planned-task API
 of [`planner-server`](https://github.com/Opendojo/planner-server) as MCP tools
 for AI clients running on the **same computer**. It speaks stdio MCP to the AI

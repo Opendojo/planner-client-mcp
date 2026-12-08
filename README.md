@@ -218,8 +218,9 @@ Binding rules: [AGENTS.md](AGENTS.md). Mental model and diagrams:
 [TASKS.md](TASKS.md). Decisions: [`docs/adr/`](docs/adr/) — ADR-0001 records
 why the upstream HTTP client and task model come from `planner-client`
 instead of being duplicated in this crate; ADR-0002 locks the bounded retry
-policy, ADR-0003 pins the `rmcp` SDK and MCP 2026-07-28 spec, and ADR-0004
-locks annotations and scope gating.
+policy, ADR-0003 pins the `rmcp` SDK and MCP 2026-07-28 spec, ADR-0004 locks
+annotations and scope gating, and ADR-0008 records the ETag version adapter
+needed by the real server.
 
 ```bash
 ./script/ci-local.sh                 # all merge gates
@@ -233,6 +234,11 @@ cargo doc --no-deps --all-features
 Coverage uses `cargo llvm-cov`; dependency policy uses `cargo audit` and
 `cargo deny`. Tests use a mock upstream except `tests/e2e.rs`, which spawns a
 real `planner-server` on a loopback port and drives a real stdio MCP session.
+It is opt-in because it needs the sibling server binary:
+
+```bash
+cargo test --test e2e -- --ignored --nocapture
+```
 
 **Upstream dependency.** `Cargo.toml` keeps the version requirement next to
 the local path: `planner-client = { version = "0.2", path = "../planner-client-rust" }`.

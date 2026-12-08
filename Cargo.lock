@@ -906,6 +906,7 @@ version = "0.0.1"
 dependencies = [
  "chrono",
  "planner-client",
+ "reqwest",
  "rmcp",
  "schemars",
  "serde",

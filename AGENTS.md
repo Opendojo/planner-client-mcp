@@ -80,7 +80,8 @@ planner-client-mcp/                  ← single Cargo package (library + binary)
 │   ├── lib.rs                       ← crate root: pub mod domain, mcp, client, config, audit
 │   ├── domain.rs                    ← PURE façade: re-exports `planner_client::model`
 │   ├── client.rs                    ← thin façade over `planner_client::{Client, …}`
-│   │   └── retry.rs                 bounded retry policy (ADR-0002)
+│   │   ├── retry.rs                 bounded retry policy (ADR-0002)
+│   │   └── version_transport.rs  ETag → attributes.version adapter (ADR-0008)
 │   ├── mcp.rs
 │   ├── mcp/
 │   │   ├── server.rs                stdio server, tool registration, annotations
@@ -280,7 +281,9 @@ Routes used: `/healthz`, `/readyz`, `/api/v1/tasks`, `/api/v1/tasks/{id}`,
   `{"data":{"type":"tasks","id":"<id>","attributes":{…}}}` — `id` MUST equal
   the path id. Never emit unknown fields; upstream rejects them with `400`.
 - `ETag` is `"v{version}"` with the quotes. Extract it from the response
-  header; surface it in the tool result; echo it back as `If-Match`.
+  header; surface it in the tool result; echo it back as `If-Match`. The real
+  server omits `attributes.version`, so `version_transport.rs` injects it from
+  the authoritative header before the library decodes (ADR-0008).
 - Create may set any initial status except terminal `ACTED`.
 - Stable MCP tool-error mapping (always `isError: true`, safe `detail`):
 
@@ -401,7 +404,9 @@ property-test crates only when a specific test needs them.
   justified at G1 by
   ADR-0002 for the bounded retry sleep and its tests; `rmcp` is pinned at G2
   by ADR-0003. `tracing` + `tracing-subscriber` are justified at G3 by the
-  redacting log writer (§11). `tempfile` is dev-only.
+  redacting log writer (§11). `reqwest` is named directly at G4 for the CA and
+  timeout configuration behind the version adapter (ADR-0008); it is the same
+  rustls-only stack the library uses. `tempfile` is dev-only.
 
 ## 14. Changelog
 
@@ -463,3 +468,4 @@ proposed, open, deferred, or out of scope. Delivery order is tracked in
 | 19 | Multi-instance config / offline task cache | out of scope v1 | out of scope |
 | 20 | MCP spec version | 2026-07-28 via `rmcp` 3.12.1 (legacy 2025-11-25 handshake) | locked — ADR-0003 |
 | 21 | Reuse `planner-client` library | path + version dependency; façades, no local domain/client trees | locked — ADR-0001 |
+| 22 | ETag version normalization | transport adapter injects `attributes.version` from the header | locked — ADR-0008 |

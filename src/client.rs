@@ -6,6 +6,7 @@
 //! the bounded retry policy lives in [`retry`] (ADR-0002).
 
 pub mod retry;
+pub mod version_transport;
 
 pub use planner_client::{
     Client, ClientBuilder, ETag, Error, ErrorKind, Method, Problem, Request, ReqwestTransport,

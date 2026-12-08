@@ -19,6 +19,9 @@ thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "process"] }
 # Official MCP SDK, exact pin; chrono default feature omitted (ADR-0003).
 rmcp = { version = "=3.12.1", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+# Same rustls-only reqwest stack as planner-client, named here for CA/timeout
+# configuration behind the ETag version adapter (ADR-0008).
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 schemars = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

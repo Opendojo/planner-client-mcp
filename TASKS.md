@@ -144,14 +144,16 @@ leave the process through any observed channel.
 
 ## G4 — Integration & e2e
 
-- [ ] `tests/e2e.rs`: spawn a real `planner-server` on a loopback port with a
+- [x] `tests/e2e.rs`: spawn a real `planner-server` on a loopback port with a
       synthetic key, then drive a real stdio MCP session
-- [ ] Walkthrough covered: list → get (capture `etag`) → create → patch →
+- [x] Walkthrough covered: list → get (capture `etag`) → create → patch →
       delete; assert ETag/`If-Match`, `409` illegal transition, `412` stale
       ETag, `429` + `Retry-After` with a low-limit test config
-- [ ] Assert no key material in stdout/stderr/audit during e2e
-- [ ] README quickstart and tool table verified against the real behavior
-- [ ] gates green; `CHANGELOG.md` entry; TASKS.md updated
+- [x] Assert no key material in stdout/stderr/audit during e2e
+- [x] Real server exposed the missing `attributes.version`; added the
+      transport adapter from ADR-0008 and a regression test
+- [x] README quickstart and tool table verified against the real behavior
+- [x] gates green; `CHANGELOG.md` entry; TASKS.md updated
 - ⏸ checkpoint: release readiness before G5.
 
 ## G5 — Release readiness
@@ -195,3 +197,4 @@ transport, resources and prompts.
 | 19 | Multi-instance / offline cache | out of scope v1 | out of scope |
 | 20 | MCP spec version | 2026-07-28 (legacy 2025-11-25 handshake) | locked — ADR-0003 |
 | 21 | Reuse `planner-client` library | path + version dependency; façades, no local domain/client trees | locked — ADR-0001 |
+| 22 | ETag version normalization | transport adapter injects version from header | locked — ADR-0008 |

@@ -48,3 +48,9 @@ first, follow SemVer, and match `version` in `Cargo.toml`. Binding rules:
 - Made a failed audit append fail the tool call and verified it over stdio.
 - `doctor` now checks configuration, key presence and upstream `/readyz`
   without echoing the credential.
+- Added opt-in e2e tests that spawn a real planner-server with a synthetic key
+  and drive a real stdio MCP session: create → get → patch → delete, plus
+  409, 412 and 429 with `Retry-After`.
+- Added an ETag version transport adapter: the real server omits
+  `attributes.version`, so it is reconstructed from the authoritative `ETag`
+  header before decoding (ADR-0008).

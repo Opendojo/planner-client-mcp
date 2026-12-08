@@ -4,6 +4,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use planner_client_mcp::audit::{AuditError, AuditWriter};
+use planner_client_mcp::client::version_transport::VersionTransport;
 use planner_client_mcp::client::{Client, Error as UpstreamError, ReqwestTransport};
 use planner_client_mcp::config::{Config, ConfigError, Credential, CredentialError};
 use planner_client_mcp::mcp::Server;
@@ -82,14 +83,26 @@ async fn run() -> Result<(), StartupError> {
 fn build_client(
     config: &Config,
     credential: &Credential,
-) -> Result<Client<ReqwestTransport>, Box<UpstreamError>> {
-    let mut builder = Client::builder(config.base_url.clone(), credential.as_str())
-        .map_err(Box::new)?
-        .timeout(Duration::from_millis(config.timeout_ms));
+) -> Result<Client<VersionTransport<ReqwestTransport>>, Box<UpstreamError>> {
+    let mut builder = reqwest::Client::builder().timeout(Duration::from_millis(config.timeout_ms));
     if let Some(ca_file) = config.ca_file.as_deref() {
-        builder = builder.ca_file(ca_file).map_err(Box::new)?;
+        let pem = std::fs::read(ca_file).map_err(|error| {
+            Box::new(UpstreamError::Config(format!(
+                "cannot read CA file: {error}"
+            )))
+        })?;
+        let certificate = reqwest::Certificate::from_pem(&pem).map_err(|error| {
+            Box::new(UpstreamError::Config(format!(
+                "invalid CA certificate: {error}"
+            )))
+        })?;
+        builder = builder.add_root_certificate(certificate);
     }
-    builder.build().map_err(Box::new)
+    let inner = builder
+        .build()
+        .map_err(|error| Box::new(UpstreamError::Config(error.to_string())))?;
+    let transport = VersionTransport::new(ReqwestTransport::with_client(inner));
+    Client::new(transport, config.base_url.clone(), credential.as_str()).map_err(Box::new)
 }
 
 async fn doctor() -> Result<(), StartupError> {

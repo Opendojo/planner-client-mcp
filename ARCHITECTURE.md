@@ -22,9 +22,10 @@ flowchart LR
         STDIO["MCP server face<br/>JSON-RPC 2.0 / tools"]
         MCP["mcp module<br/>scope gate · framing · tool errors"]
         DOM["domain façade<br/>re-export of library model"]
-        CL["client façade<br/>re-export of typed client"]
+        CL["client façade<br/>retry · ETag version adapter"]
         CFG["config module"]
         AUD["audit module<br/>redacted JSONL"]
+        LOG["logging module<br/>redacting writer"]
     end
 
     LIB["planner-client library<br/>model · JSON:API · Bearer · ETag"]
@@ -41,7 +42,13 @@ flowchart LR
     LIB -- "HTTPS /api/v1 + Bearer" --> PS
     CFG -. "wired in main.rs" .-> STDIO
     CFG -.-> CL
+    CFG -. "log filter" .-> LOG
 ```
+
+`VersionTransport` sits between the typed client and the bundled transport:
+it injects `attributes.version` from the server's `ETag` header so the library
+can decode real task responses (ADR-0008). The log writer redacts secrets
+before any line reaches stderr.
 
 The bridge holds the credential; the AI never does. The upstream server holds
 the data; the bridge never does (no task cache in v1).
@@ -93,6 +100,7 @@ flowchart TD
     main --> client["client"]
     main --> cfg["config (leaf)"]
     main --> audit["audit (leaf)"]
+    main --> logging["logging (leaf)"]
     mcp --> domain["domain (pure façade)"]
     mcp --> client
     mcp --> audit

@@ -192,6 +192,10 @@ legal, and the server decides authoritatively. See
   strips `planner_…` tokens, `sha256=`/`pepper=` values and URLs with userinfo
   before emitting any line. Use one upstream key per AI client so a leak can
   be revoked without disrupting others (`planner-server keys revoke --name=…`).
+  **Key rotation:** generate a new key on the server, deploy its `0600` file
+  (or injected secret) to this client, restart the AI client so the bridge
+  reloads it, then revoke the old key with `planner-server keys revoke`. The
+  bridge has no hot reload by design: the key is read once at startup.
 - **Task text is untrusted.** A description written by another agent can try to
   instruct the AI that reads it. The bridge returns it only as quoted data,
   escapes control/tag-like sequences, and never interpolates it into tool

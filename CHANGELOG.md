@@ -4,6 +4,20 @@ All notable changes to this project are documented here. Sections are newest
 first, follow SemVer, and match `version` in `Cargo.toml`. Binding rules:
 [AGENTS.md §14](AGENTS.md#14-changelog).
 
+## Release [0.1.0] - 2026-12-08
+
+### [0.1.0] 2026-12-08 — First public release of the local MCP bridge
+
+- Promoted the 0.0.1 development line to the first public release: six thin
+  stdio tools over the typed `planner-client` library.
+- Shipped structural scope gating, annotated and strictly typed tool schemas,
+  safe untrusted-content framing and stable `isError` tool errors.
+- Shipped bounded retries, CA-file trust, redacted audit and logs, and the
+  real-server e2e walkthrough including 409/412/429 paths.
+- Added CI gates for fmt, clippy, tests, docs, OpenAPI drift, coverage floors,
+  dependency audit/policy and the security suites (ADR-0005).
+- Documented per-client key rotation; no insecure TLS option exists.
+
 ## Release [0.0.1] - 2026-12-08
 
 ### [0.0.1] 2026-12-08 — Foundation with the planner-client library

@@ -1,0 +1,46 @@
+# Dependency policy for planner-client-mcp (mirrors the sibling projects).
+[graph]
+targets = [
+    { triple = "aarch64-apple-darwin" },
+    { triple = "x86_64-apple-darwin" },
+    { triple = "x86_64-unknown-linux-gnu" },
+]
+
+[advisories]
+version = 2
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained (INFO, no patched version). Keep 0.4.45 for RFC 3339 handling; revisit on a real vulnerability." },
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+
+[licenses]
+version = 2
+confidence-threshold = 0.8
+# AGPL-3.0-or-later crate; permissive and weak-copyleft dependencies are
+# compatible with it.
+allow = [
+    "AGPL-3.0-or-later",
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "OpenSSL",
+    "Zlib",
+    "MPL-2.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "Unlicense",
+    "0BSD",
+    "MIT-0",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

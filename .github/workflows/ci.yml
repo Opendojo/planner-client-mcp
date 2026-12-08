@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: planner-client-mcp
+      - uses: actions/checkout@v4
+        with:
+          repository: Opendojo/planner-client-rust
+          ref: v0.2.0
+          path: planner-client-rust
+      - uses: actions/checkout@v4
+        with:
+          repository: Opendojo/planner-server
+          ref: main
+          path: planner-server
+
+      - uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          components: rustfmt, clippy, llvm-tools-preview
+      - name: Install audit tools
+        run: |
+          # These tools' own dependency trees do not build on 1.100.1; build
+          # them with stable while the project itself stays on 1.100.1.
+          rustup toolchain install stable --profile minimal
+          cargo +stable install cargo-llvm-cov --locked
+          cargo +stable install cargo-audit --version 0.22.0 --locked
+          cargo +stable install cargo-deny --version 0.20.2 --locked
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: planner-client-mcp -> target
+
+      - name: Format
+        working-directory: planner-client-mcp
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        working-directory: planner-client-mcp
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Tests (includes OpenAPI drift, secret and injection suites)
+        working-directory: planner-client-mcp
+        run: cargo test --all-features
+      - name: Docs
+        working-directory: planner-client-mcp
+        run: cargo doc --no-deps --all-features
+      - name: Coverage floors
+        working-directory: planner-client-mcp
+        run: bash script/coverage-check.sh
+      - name: Dependency audit
+        working-directory: planner-client-mcp
+        run: cargo audit
+      - name: Dependency policy
+        working-directory: planner-client-mcp
+        run: cargo deny check
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: planner-client-mcp
+      - uses: actions/checkout@v4
+        with:
+          repository: Opendojo/planner-client-rust
+          ref: v0.2.0
+          path: planner-client-rust
+      - uses: actions/checkout@v4
+        with:
+          repository: Opendojo/planner-server
+          ref: main
+          path: planner-server
+      - uses: dtolnay/rust-toolchain@1.100.1
+      - name: Build the real server
+        run: cargo build --manifest-path planner-server/Cargo.toml
+      - name: End-to-end walkthrough and rate limit
+        working-directory: planner-client-mcp
+        run: cargo test --test e2e -- --ignored --nocapture

@@ -158,15 +158,15 @@ leave the process through any observed channel.
 
 ## G5 — Release readiness
 
-- [ ] GitHub Actions (or equivalent): fmt, clippy, tests, `cargo doc`, OpenAPI
-      drift, `cargo audit` + `cargo deny`, coverage thresholds (#16),
-      secret-leak/injection tests
-- [ ] Coverage enforced with `cargo llvm-cov`: domain ≥ 90 / client ≥ 80 /
-      mcp ≥ 70 / config ≥ 80
-- [ ] Docs warning-free; doc examples compile; ARCHITECTURE diagrams match code
-- [ ] Release `0.1.0` (dated `## Release [0.1.0] - YYYY-MM-DD`, bump
+- [x] GitHub Actions: fmt, clippy, tests, `cargo doc`, OpenAPI drift,
+      `cargo audit` + `cargo deny`, coverage thresholds (#16),
+      secret-leak/injection tests, plus a separate real-server e2e job
+- [x] Coverage enforced with `cargo llvm-cov`: config 80 / audit 80 /
+      client.retry 80 / mcp 70 (ADR-0005)
+- [x] Docs warning-free; doc examples compile; ARCHITECTURE diagrams match code
+- [x] Release `0.1.0` (dated `## Release [0.1.0] - YYYY-MM-DD`, bump
       `Cargo.toml`, annotated tag `v0.1.0` — §14 ceremony)
-- [ ] Final audit of README credentials section: no real keys, no insecure TLS
+- [x] Final audit of README credentials section: no real keys, no insecure TLS
       guidance, key rotation instructions (generate new → deploy → revoke old)
 
 Rough estimate for G0–G5: **~6–9 PRs / 4–7 focused days**, excluding deferred

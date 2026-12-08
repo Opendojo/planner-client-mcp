@@ -1,6 +1,7 @@
 //! Environment parsing and validation for the MCP bridge.
 
 use std::collections::HashMap;
+use std::net::SocketAddr;
 use std::path::PathBuf;
 
 use thiserror::Error;
@@ -9,6 +10,16 @@ const DEFAULT_BASE_URL: &str = "http://127.0.0.1:8080";
 const DEFAULT_AUDIT_FILE: &str = "./data/audit.jsonl";
 const MAX_LABEL_LEN: usize = 64;
 const MAX_RETRIES: u8 = 2;
+const DEFAULT_MCP_ADDR: &str = "127.0.0.1:8081";
+
+/// MCP transport selected at startup (ADR-0010).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum McpTransport {
+    /// JSON-RPC over stdin/stdout; the default and the v1 behavior.
+    Stdio,
+    /// Streamable HTTP on a loopback address; opt-in.
+    Http,
+}
 
 /// Declared intent; `write` implies `read` (same as the upstream API).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,6 +66,14 @@ pub struct Config {
     pub audit_file: PathBuf,
     /// Structured log filter.
     pub log_filter: String,
+    /// MCP transport exposed to the local AI client.
+    pub mcp_transport: McpTransport,
+    /// Loopback listener for HTTP mode.
+    pub mcp_addr: SocketAddr,
+    /// Loopback `Host` values accepted by the HTTP transport.
+    pub mcp_allowed_hosts: Vec<String>,
+    /// Loopback browser origins accepted by the HTTP transport.
+    pub mcp_allowed_origins: Vec<String>,
 }
 
 /// Configuration validation failure. Never contains a credential value.
@@ -109,6 +128,12 @@ impl Config {
             log_filter: get("RUST_LOG")
                 .filter(|value| !value.trim().is_empty())
                 .unwrap_or_else(|| "info".to_owned()),
+            mcp_transport: parse_mcp_transport(get("PLANNER_MCP_TRANSPORT"))?,
+            mcp_addr: parse_mcp_addr(get("PLANNER_MCP_ADDR"))?,
+            mcp_allowed_hosts: parse_loopback_list(get("PLANNER_MCP_ALLOWED_HOSTS"))?
+                .unwrap_or_else(|| ["localhost", "127.0.0.1", "::1"].map(String::from).to_vec()),
+            mcp_allowed_origins: parse_loopback_origins(get("PLANNER_MCP_ALLOWED_ORIGINS"))?
+                .unwrap_or_default(),
         })
     }
 }
@@ -213,4 +238,77 @@ fn parse_retries(value: Option<String>) -> Result<u8, ConfigError> {
             _ => Err(invalid("PLANNER_MAX_RETRIES", &raw)),
         },
     }
+}
+
+fn parse_mcp_transport(value: Option<String>) -> Result<McpTransport, ConfigError> {
+    match value
+        .as_deref()
+        .unwrap_or("stdio")
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "stdio" => Ok(McpTransport::Stdio),
+        "http" => Ok(McpTransport::Http),
+        _ => Err(invalid(
+            "PLANNER_MCP_TRANSPORT",
+            value.as_deref().unwrap_or(""),
+        )),
+    }
+}
+
+fn parse_mcp_addr(value: Option<String>) -> Result<SocketAddr, ConfigError> {
+    let raw = value.unwrap_or_else(|| DEFAULT_MCP_ADDR.to_owned());
+    let addr = raw
+        .parse::<SocketAddr>()
+        .map_err(|_| invalid("PLANNER_MCP_ADDR", &raw))?;
+    if !addr.ip().is_loopback() {
+        return Err(invalid("PLANNER_MCP_ADDR", &raw));
+    }
+    Ok(addr)
+}
+
+fn parse_loopback_list(value: Option<String>) -> Result<Option<Vec<String>>, ConfigError> {
+    let Some(raw) = value else {
+        return Ok(None);
+    };
+    let items: Vec<String> = raw.split(',').map(|item| item.trim().to_owned()).collect();
+    if items
+        .iter()
+        .any(|item| item.is_empty() || !loopback_token(item))
+    {
+        return Err(invalid("PLANNER_MCP_ALLOWED_HOSTS", &raw));
+    }
+    Ok(Some(items))
+}
+
+fn parse_loopback_origins(value: Option<String>) -> Result<Option<Vec<String>>, ConfigError> {
+    let Some(raw) = value else {
+        return Ok(None);
+    };
+    let items: Vec<String> = raw.split(',').map(|item| item.trim().to_owned()).collect();
+    if items.iter().any(|origin| {
+        let Some((scheme, rest)) = origin.split_once("://") else {
+            return true;
+        };
+        if !matches!(scheme, "http" | "https") {
+            return true;
+        }
+        let authority = rest.split('/').next().unwrap_or(rest);
+        !loopback_authority(authority)
+    }) {
+        return Err(invalid("PLANNER_MCP_ALLOWED_ORIGINS", &raw));
+    }
+    Ok(Some(items))
+}
+
+fn loopback_token(token: &str) -> bool {
+    if token.matches(':').count() > 1 && !token.starts_with('[') {
+        return is_loopback(token);
+    }
+    loopback_authority(token)
+}
+
+fn loopback_authority(authority: &str) -> bool {
+    let host = authority_host(authority);
+    is_loopback(host)
 }

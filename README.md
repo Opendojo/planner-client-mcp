@@ -221,11 +221,45 @@ Smoke-test an image with either engine:
 | `PLANNER_MAX_RETRIES` | `2` | Retries on `429`/transient errors, honoring `Retry-After` |
 | `PLANNER_AUDIT_FILE` | `./data/audit.jsonl` | Append-only redacted audit log, mode `0600` |
 | `RUST_LOG` | `info` | Structured log filter (redaction writer always active) |
+| `PLANNER_MCP_TRANSPORT` | `stdio` | `stdio` or `http`; `http` serves Streamable MCP at `/mcp` on loopback |
+| `PLANNER_MCP_ADDR` | `127.0.0.1:8081` | Loopback listener for HTTP mode; non-loopback is rejected |
+| `PLANNER_MCP_ALLOWED_HOSTS` | `localhost,127.0.0.1,::1` | Accepted `Host` values (loopback only) |
+| `PLANNER_MCP_ALLOWED_ORIGINS` | — | Comma-separated loopback origins; any other `Origin` is rejected |
 
 Credential precedence: `PLANNER_API_KEY` → `PLANNER_KEY_FILE` → OS keychain
 (deferred). The file and env forms are mutually exclusive in practice; set one.
 Templates live in [`config/client.example.env`](config/client.example.env) and
 [`config/mcp.example.json`](config/mcp.example.json) — placeholders only.
+
+### HTTP transport (opt-in)
+
+Stdio remains the default. For an AI client that can only speak HTTP, start the
+bridge with `PLANNER_MCP_TRANSPORT=http`; it listens only on loopback at
+`http://127.0.0.1:8081/mcp` and rejects foreign hosts/origins. There is no
+authentication layer, so do not bind beyond loopback:
+
+```bash
+PLANNER_MCP_TRANSPORT=http \
+PLANNER_BASE_URL=https://planner.example \
+PLANNER_API_KEY=planner_REPLACE_ME \
+planner-client-mcp
+```
+
+Client registration:
+
+```json
+{
+  "mcpServers": {
+    "planner": {
+      "url": "http://127.0.0.1:8081/mcp"
+    }
+  }
+}
+```
+
+Inside a container, publish the port explicitly (the image has no `EXPOSE`):
+add `-p 127.0.0.1:8081:8081 -e PLANNER_MCP_TRANSPORT=http` to the
+`podman run` / `docker run` command in the Docker section.
 
 ## Tools
 

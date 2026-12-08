@@ -84,7 +84,10 @@ planner-client-mcp/                  ← single Cargo package (library + binary)
 │   │   └── version_transport.rs  ETag → attributes.version adapter (ADR-0008)
 │   ├── mcp.rs
 │   ├── mcp/
-│   │   ├── server.rs                stdio server, tool registration, annotations
+│   │   ├── server.rs                tool registration, annotations, state
+│   │   ├── transport.rs             TransportConfig enum + serve dispatch
+│   │   ├── stdio.rs                 stdio transport (default)
+│   │   ├── http.rs                  loopback Streamable HTTP transport
 │   │   ├── content.rs               untrusted task text → safe result framing
 │   │   ├── error.rs                 client error → MCP tool error (isError)
 │   │   └── handlers.rs              ← pub mod tasks, health
@@ -133,6 +136,7 @@ a crate workspace via ADR.
 |---|---|
 | Build | `cargo build --release` |
 | Run (stdio; normally spawned by the AI client) | `cargo run` |
+| Run (opt-in loopback HTTP) | `PLANNER_MCP_TRANSPORT=http cargo run` → `http://127.0.0.1:8081/mcp` |
 | Check config, key presence and upstream `/readyz` | `planner-client-mcp doctor` |
 | All tests | `cargo test` (or `cargo nextest run`) |
 | One test / module | `cargo test mcp::handlers::tasks::` |
@@ -352,8 +356,12 @@ Checklist for every new / changed tool:
       actionably; no blind refresh-and-retry
 - [ ] Errors mapped to safe tool errors (§9); raw upstream bodies, headers
       and stack traces never reach the AI
-- [ ] TLS verification on; non-loopback must be HTTPS; self-signed only via
-      `PLANNER_CA_FILE`; plaintext only to loopback dev targets
+- [ ] TLS verification on for the upstream; non-loopback must be HTTPS;
+      self-signed only via `PLANNER_CA_FILE`; plaintext only to loopback dev
+      targets
+- [ ] If the HTTP MCP transport is enabled: loopback bind only, rmcp's
+      loopback `allowed_hosts` retained, explicit origin validation on, no
+      credential in HTTP headers/logs; stdio remains the default (ADR-0010)
 - [ ] `429` honors `Retry-After` with bounded retries
 - [ ] Audit line appended with label, tool name, outcome, HTTP status and
       duration — no key values, no description/reason free text; a failed

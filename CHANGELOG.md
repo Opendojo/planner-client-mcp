@@ -4,6 +4,21 @@ All notable changes to this project are documented here. Sections are newest
 first, follow SemVer, and match `version` in `Cargo.toml`. Binding rules:
 [AGENTS.md §14](AGENTS.md#14-changelog).
 
+## Release [0.3.0] - 2026-12-08
+
+### [0.3.0] 2026-12-08 — Opt-in loopback HTTP MCP transport
+
+- Added `PLANNER_MCP_TRANSPORT` (`stdio` default, `http` opt-in),
+  `PLANNER_MCP_ADDR` (loopback only) and loopback host/origin allowlists;
+  non-loopback binds are rejected (ADR-0010).
+- Added `src/mcp/stdio.rs`, `src/mcp/http.rs` and `src/mcp/transport.rs`;
+  `main` now calls one `serve` dispatcher and holds no transport logic
+  (ADR-0011).
+- Serves Streamable HTTP at `/mcp` with explicit origin validation; tools,
+  annotations, framing, scope gating, errors, retry and audit are unchanged.
+- Added HTTP transport tests, a real-server HTTP e2e case, README config and
+  client registration examples, and a Docker port-mapping note.
+
 ## Release [0.2.0] - 2026-12-08
 
 ### [0.2.0] 2026-12-08 — Container packaging for stdio AI clients

@@ -2,7 +2,7 @@ use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use planner_client_mcp::config::{Config, Credential, CredentialError, Scope};
+use planner_client_mcp::config::{Config, Credential, CredentialError, McpTransport, Scope};
 
 fn vars(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs
@@ -80,6 +80,47 @@ fn invalid_scope_label_and_numbers_are_rejected() {
             "{bad:?} should fail"
         );
     }
+}
+
+#[test]
+fn mcp_transport_defaults_to_stdio_with_loopback_http_options() {
+    let config = Config::from_vars(vars(&[])).expect("defaults");
+    assert_eq!(config.mcp_transport, McpTransport::Stdio);
+    assert_eq!(config.mcp_addr.to_string(), "127.0.0.1:8081");
+    assert!(
+        config
+            .mcp_allowed_hosts
+            .iter()
+            .any(|host| host == "127.0.0.1")
+    );
+    assert!(config.mcp_allowed_origins.is_empty());
+}
+
+#[test]
+fn mcp_transport_parses_http_and_rejects_non_loopback_binds() {
+    let config = Config::from_vars(vars(&[
+        ("PLANNER_MCP_TRANSPORT", "http"),
+        ("PLANNER_MCP_ADDR", "127.0.0.1:9000"),
+        (
+            "PLANNER_MCP_ALLOWED_ORIGINS",
+            "http://localhost:*,http://127.0.0.1:9000",
+        ),
+    ]))
+    .expect("http config");
+    assert_eq!(config.mcp_transport, McpTransport::Http);
+    assert_eq!(config.mcp_addr.to_string(), "127.0.0.1:9000");
+    assert_eq!(config.mcp_allowed_origins.len(), 2);
+
+    for addr in ["0.0.0.0:9000", "192.168.1.10:9000", "not-an-address"] {
+        let bad = vars(&[
+            ("PLANNER_MCP_TRANSPORT", "http"),
+            ("PLANNER_MCP_ADDR", addr),
+        ]);
+        assert!(Config::from_vars(bad).is_err(), "{addr} should be rejected");
+    }
+
+    let bad_origin = vars(&[("PLANNER_MCP_ALLOWED_ORIGINS", "https://planner.example")]);
+    assert!(Config::from_vars(bad_origin).is_err());
 }
 
 #[test]

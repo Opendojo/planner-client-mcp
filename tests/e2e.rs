@@ -13,7 +13,9 @@ use std::time::Duration as StdDuration;
 use planner_client_mcp::client::Client;
 use rmcp::ServiceExt;
 use rmcp::model::CallToolRequestParams;
+use rmcp::transport::StreamableHttpClientTransport;
 use rmcp::transport::TokioChildProcess;
+use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
 use serde_json::{Value, json};
 use tokio::process::Command as TokioCommand;
 
@@ -297,6 +299,79 @@ async fn full_walkthrough_against_real_server() {
         assert!(!output.contains(&key), "{file} leaked the key");
     }
 
+    drop(bridge);
+    drop(server);
+}
+
+struct HttpBridge {
+    child: std::process::Child,
+}
+
+impl Drop for HttpBridge {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires the sibling planner-server binary"]
+async fn http_transport_against_real_server() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    let key = generate_key(root);
+    let port = free_port();
+    let server = spawn_server(root, port, false);
+    let base_url = format!("http://127.0.0.1:{port}");
+    wait_ready(&base_url, &key).await;
+
+    let bridge_port = free_port();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_planner-client-mcp"));
+    command
+        .env("PLANNER_MCP_TRANSPORT", "http")
+        .env("PLANNER_MCP_ADDR", format!("127.0.0.1:{bridge_port}"))
+        .env("PLANNER_BASE_URL", &base_url)
+        .env("PLANNER_API_KEY", &key)
+        .env("PLANNER_SCOPE", "write")
+        .env("PLANNER_AUDIT_FILE", root.join("http-audit.jsonl"))
+        .env("RUST_LOG", "warn")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let child = command.spawn().expect("spawn HTTP bridge");
+    let bridge = HttpBridge { child };
+    for _ in 0..80 {
+        if tokio::net::TcpStream::connect(("127.0.0.1", bridge_port))
+            .await
+            .is_ok()
+        {
+            break;
+        }
+        tokio::time::sleep(StdDuration::from_millis(100)).await;
+    }
+
+    let transport = StreamableHttpClientTransport::with_client(
+        reqwest::Client::new(),
+        StreamableHttpClientTransportConfig::with_uri(format!(
+            "http://127.0.0.1:{bridge_port}/mcp"
+        )),
+    );
+    let client = ().serve(transport).await.expect("http mcp client");
+    let health = client
+        .call_tool(CallToolRequestParams::new("planner_health"))
+        .await
+        .expect("health");
+    assert_eq!(health.is_error, Some(false), "{}", text(&health));
+    assert!(text(&health).contains("planner.health.v1"));
+    let listed = client
+        .call_tool(CallToolRequestParams::new("planner_list_tasks"))
+        .await
+        .expect("list");
+    assert_eq!(listed.is_error, Some(false));
+    assert!(text(&listed).starts_with("planner.tasks.v1"));
+
+    let audit = std::fs::read_to_string(root.join("http-audit.jsonl")).expect("audit");
+    assert!(!audit.contains(&key));
+    client.cancel().await.expect("cancel");
     drop(bridge);
     drop(server);
 }

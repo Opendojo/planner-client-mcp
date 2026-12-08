@@ -1,4 +1,4 @@
-//! Composition root: CLI, configuration, client construction and stdio wiring.
+//! Composition root: CLI, configuration, client construction and transport wiring.
 
 use std::process::ExitCode;
 use std::time::Duration;
@@ -6,10 +6,9 @@ use std::time::Duration;
 use planner_client_mcp::audit::{AuditError, AuditWriter};
 use planner_client_mcp::client::version_transport::VersionTransport;
 use planner_client_mcp::client::{Client, Error as UpstreamError, ReqwestTransport};
-use planner_client_mcp::config::{Config, ConfigError, Credential, CredentialError};
+use planner_client_mcp::config::{Config, ConfigError, Credential, CredentialError, McpTransport};
 use planner_client_mcp::mcp::Server;
-use rmcp::ServiceExt;
-use rmcp::transport::stdio;
+use planner_client_mcp::mcp::transport::{ServeError, TransportConfig};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -22,8 +21,8 @@ enum StartupError {
     Audit(#[from] AuditError),
     #[error("upstream client: {0}")]
     Upstream(Box<UpstreamError>),
-    #[error("MCP server: {0}")]
-    Mcp(String),
+    #[error("MCP transport: {0}")]
+    Serve(#[from] ServeError),
     #[error("unknown argument: {0}")]
     UnknownArgument(String),
 }
@@ -67,16 +66,17 @@ async fn run() -> Result<(), StartupError> {
     let credential = Credential::from_env_and_config(&config)?;
     let client = build_client(&config, &credential)?;
     let audit = AuditWriter::new(&config.audit_file)?;
+    let transport = match config.mcp_transport {
+        McpTransport::Stdio => TransportConfig::Stdio,
+        McpTransport::Http => TransportConfig::Http {
+            addr: config.mcp_addr,
+            allowed_hosts: config.mcp_allowed_hosts.clone(),
+            allowed_origins: config.mcp_allowed_origins.clone(),
+        },
+    };
     let server = Server::new(client, config, audit);
 
-    let service = server
-        .serve(stdio())
-        .await
-        .map_err(|error| StartupError::Mcp(error.to_string()))?;
-    service
-        .waiting()
-        .await
-        .map_err(|error| StartupError::Mcp(error.to_string()))?;
+    planner_client_mcp::mcp::transport::serve(server, transport).await?;
     Ok(())
 }
 

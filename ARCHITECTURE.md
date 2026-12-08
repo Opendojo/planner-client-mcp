@@ -18,8 +18,10 @@ the middle one has two protocol faces:
 flowchart LR
     AI["Local AI client<br/>(OpenCode, Claude Desktop, agent)"]
 
-    subgraph PCM["planner-client-mcp (single binary, stdio)"]
-        STDIO["MCP server face<br/>JSON-RPC 2.0 / tools"]
+    subgraph PCM["planner-client-mcp (single binary, stdio or loopback HTTP)"]
+        TRANS["transport.rs<br/>enum dispatch"]
+        STDIO["stdio.rs<br/>default"]
+        HTTP["http.rs<br/>/mcp on 127.0.0.1:8081"]
         MCP["mcp module<br/>scope gate · framing · tool errors"]
         DOM["domain façade<br/>re-export of library model"]
         CL["client façade<br/>retry · ETag version adapter"]
@@ -32,7 +34,11 @@ flowchart LR
     PS["planner-server<br/>(separate process)"]
     FILE[("audit.jsonl<br/>local, 0600")]
 
-    AI -- "stdio tools/call" --> STDIO --> MCP
+    AI -- "stdio or HTTP /mcp" --> TRANS
+    TRANS --> STDIO
+    TRANS --> HTTP
+    STDIO --> MCP
+    HTTP --> MCP
     MCP --> DOM
     MCP --> CL
     MCP -- "redacted events" --> AUD
@@ -40,7 +46,7 @@ flowchart LR
     DOM --> LIB
     CL --> LIB
     LIB -- "HTTPS /api/v1 + Bearer" --> PS
-    CFG -. "wired in main.rs" .-> STDIO
+    CFG -. "transport config" .-> TRANS
     CFG -.-> CL
     CFG -. "log filter" .-> LOG
 ```

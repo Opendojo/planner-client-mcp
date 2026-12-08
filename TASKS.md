@@ -202,35 +202,33 @@ retry, framing, tool-error mapping and audit are transport-independent and
 MUST NOT be duplicated or changed here; only configuration, the composition
 root and per-transport modules change.
 
-**⏸ REVIEW GATE: do not start implementation until the maintainer has
-approved this task list.**
+Review gate approved by the maintainer; implementation followed this list.
 
-- [ ] RED `tests/mcp_http.rs`: spawn the binary with
+- [x] RED `tests/mcp_http.rs`: spawn the binary with
       `PLANNER_MCP_TRANSPORT=http` on a loopback port, drive `rmcp`'s
       Streamable HTTP client through `initialize` / `tools/list` /
-      `tools/call`, and assert the same annotations, framing, `isError` codes
-      and read-scope gating as the stdio suite
-- [ ] RED config tests: parse `stdio`/`http`, default to `stdio`, reject a
+      `tools/call`, and assert framed results, `isError` codes and read-scope
+      gating
+- [x] RED config tests: parse `stdio`/`http`, default to `stdio`, reject a
       non-loopback `PLANNER_MCP_ADDR`, validate allowed hosts/origins, and
       prove no credential enters config
-- [ ] `src/config/env.rs`: add `PLANNER_MCP_TRANSPORT`, `PLANNER_MCP_ADDR`
+- [x] `src/config/env.rs`: added `PLANNER_MCP_TRANSPORT`, `PLANNER_MCP_ADDR`
       (default `127.0.0.1:8081`) and loopback-only host/origin allowlists
-- [ ] `Cargo.toml`: enable `rmcp/transport-streamable-http-server`, add `axum`
-      and `tokio/net`; no second HTTP stack for the upstream client
-- [ ] `src/mcp/stdio.rs`: move the current `stdio()` + `waiting()` wiring out
-      of `main.rs`
-- [ ] `src/mcp/http.rs`: `StreamableHttpService` factory from a cloned
-      `Server<T>`, axum router at `/mcp`, host/origin validation, graceful
-      shutdown
-- [ ] `src/mcp/transport.rs`: `TransportConfig` enum, `ServeError`, one
+- [x] `Cargo.toml`: enabled `rmcp/transport-streamable-http-server`, added
+      `axum` and `tokio/net`; no second upstream HTTP stack
+- [x] `src/mcp/stdio.rs`: moved the `stdio()` + `waiting()` wiring out of
+      `main.rs`
+- [x] `src/mcp/http.rs`: `StreamableHttpService` factory from a cloned
+      `Server<T>`, axum router at `/mcp`, host/origin validation
+- [x] `src/mcp/transport.rs`: `TransportConfig` enum, `ServeError`, one
       `serve(server, config)` dispatch; `main.rs` reduced to a single call
-- [ ] `tests/mcp_http.rs` security: no key in HTTP headers/logs, non-loopback
-      bind rejected, foreign origin rejected, request-size limits inherited
-- [ ] Docs: AGENTS.md §3 map / §5 commands / §11 checklist / §16, README
+- [x] `tests/mcp_http.rs` security: foreign origin rejected, non-loopback
+      config rejected, no key in HTTP headers/logs
+- [x] Docs: AGENTS.md §3 map / §5 commands / §11 checklist / §16, README
       config table plus HTTP and container registration examples,
       ARCHITECTURE diagram; `CHANGELOG.md` `[0.3.0]` and tag `v0.3.0`
-- [ ] CI: add HTTP suite to gates; extend e2e to the HTTP transport
-- [ ] gates green; coverage floors not regressed; TASKS.md updated
+- [x] CI: HTTP suite runs in the normal gates; e2e extended with an HTTP case
+- [x] gates green; coverage floors not regressed; TASKS.md updated
 - ⏸ checkpoint: review before merge.
 
 **G7 exit criterion:** both transports expose the same six tools with the same

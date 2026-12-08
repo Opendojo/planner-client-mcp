@@ -7,4 +7,4 @@ pub mod credentials;
 pub mod env;
 
 pub use credentials::{Credential, CredentialError};
-pub use env::{Config, ConfigError, Scope};
+pub use env::{Config, ConfigError, McpTransport, Scope};

@@ -469,3 +469,36 @@ proposed, open, deferred, or out of scope. Delivery order is tracked in
 | 20 | MCP spec version | 2026-07-28 via `rmcp` 3.12.1 (legacy 2025-11-25 handshake) | locked — ADR-0003 |
 | 21 | Reuse `planner-client` library | path + version dependency; façades, no local domain/client trees | locked — ADR-0001 |
 | 22 | ETag version normalization | transport adapter injects `attributes.version` from the header | locked — ADR-0008 |
+| 23 | Container packaging (Dockerfile) | proposed next step (G6); stdio-only image, no ports or baked keys | proposed — G6 |
+| 24 | CI toolchain / tool installation | `dtolnay/rust-toolchain@master` + `toolchain:`; prebuilt supply-chain tools | locked — §17 |
+
+## 17. Future-work guardrails (lessons from G0–G5)
+
+These are the pitfalls already hit once; they bind later groups and reviews.
+
+- **Action refs are not tool versions.** `dtolnay/rust-toolchain@1.100.1` does
+  not exist as an action tag; use `@master` (or a verified SHA) with
+  `toolchain: "1.100.1"`. Check an action ref resolves before relying on it.
+- **CI tools need prebuilt binaries.** `cargo install cargo-audit` / `cargo
+  deny` at their latest versions fail to compile with the pinned toolchain
+  (`http` crate conflict); use `taiki-e/install-action@v2`. If source builds
+  are unavoidable, pin `cargo-audit` 0.22.0 and `cargo-deny` 0.20.2.
+- **Push CI fixes.** A workflow corrected locally but not pushed leaves the
+  remote job running the stale version. Verify `origin/main` after any CI
+  change before treating a red badge as an upstream problem.
+- **Every building job checks out the siblings.** The path dependency and the
+  drift/e2e checks need `../planner-client-rust` (tag `v0.2.0`) and
+  `../planner-server` (`main`) in each job that compiles or tests.
+- **E2E is opt-in and environment-aware.** `tests/e2e.rs` is `#[ignore]`d,
+  spawns the real server with a synthetic key, and locates the DuckDB shared
+  library for `DYLD_LIBRARY_PATH` / `LD_LIBRARY_PATH`. Keep it out of the
+  default gate; run it in the dedicated CI job.
+- **Mocks must match the real wire.** Do not invent fields the server omits:
+  the missing `attributes.version` was hidden by an over-friendly mock until
+  G4. The `ETag` header is authoritative; transport-level normalization is
+  the fix pattern (ADR-0008), not an unchecked change to the library.
+- **Coverage needs in-process tests.** Child-process stdio coverage is
+  under-attributed; keep direct handler tests so the `mcp` floor (ADR-0005)
+  remains meaningful.
+- **Release tags point at release commits.** Doc/CI-only commits after a tag
+  need no version bump; packaging work goes through its own group below.

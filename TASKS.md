@@ -169,8 +169,33 @@ leave the process through any observed channel.
 - [x] Final audit of README credentials section: no real keys, no insecure TLS
       guidance, key rotation instructions (generate new → deploy → revoke old)
 
-Rough estimate for G0–G5: **~6–9 PRs / 4–7 focused days**, excluding deferred
-transport, resources and prompts.
+## G6 — Container packaging (proposed next step, not a v1 gate)
+
+A `Dockerfile` is worthwhile now: it lets containerized AI clients spawn the
+bridge with `docker run -i`, and it mirrors the sibling server's packaging.
+It must stay stdio-only — no `EXPOSE`, no daemon, no baked credential. The
+build context has to include the sibling `planner-client-rust` checkout
+because of the path dependency (AGENTS.md §17).
+
+- [ ] RED `script/docker-smoke.sh`: image answers `--version`, accepts a
+      synthetic key through env/file, and contains no key material in layers
+- [ ] `Dockerfile`: `rust:1.100.1-bookworm` builder with sibling source in
+      context, `cargo build --release --locked`; `debian:bookworm-slim`
+      runtime, non-root user, bridge as `ENTRYPOINT`, no `EXPOSE`
+- [ ] `.dockerignore`: exclude `target/`, `data/`, `config/*.local.*`, `.git/`
+- [ ] README "Docker" section: `docker run -i` registration example; bare
+      binary remains the primary install
+- [ ] Optional `docker.yml` CI job gated on packaging paths; not a release gate
+- [ ] gates green; `CHANGELOG.md` entry; TASKS.md updated
+- ⏸ checkpoint: confirm demand before publishing an image to GHCR.
+
+**G6 exit criterion:** smoke test passes; stdio works under `docker run -i`;
+no ports, no daemon, no secret in the image. Lock decision #23 with an ADR
+before implementation.
+
+Rough estimate for G0–G6: **~6–9 PRs / 4–7 focused days** for G0–G5, plus a
+small optional packaging PR for G6; excluding deferred transport, resources
+and prompts.
 
 ## Decisions (mirrors AGENTS.md §16 — see the register for full text)
 
@@ -198,3 +223,5 @@ transport, resources and prompts.
 | 20 | MCP spec version | 2026-07-28 (legacy 2025-11-25 handshake) | locked — ADR-0003 |
 | 21 | Reuse `planner-client` library | path + version dependency; façades, no local domain/client trees | locked — ADR-0001 |
 | 22 | ETag version normalization | transport adapter injects version from header | locked — ADR-0008 |
+| 23 | Container packaging (Dockerfile) | proposed next step (G6); stdio-only image, no ports or baked keys | proposed — G6 |
+| 24 | CI toolchain / tool installation | `dtolnay/rust-toolchain@master` + `toolchain:`; prebuilt supply-chain tools | locked — AGENTS.md §17 |

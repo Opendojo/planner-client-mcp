@@ -195,9 +195,51 @@ because of the path dependency (AGENTS.md §17).
 with a mounted key and writable audit dir; no ports, no daemon, no secret in
 the image. Decision #23 locked by ADR-0009.
 
-Rough estimate for G0–G6: **~6–9 PRs / 4–7 focused days** for G0–G5, plus a
-small optional packaging PR for G6; excluding deferred transport, resources
-and prompts.
+## G7 — Opt-in MCP Streamable HTTP transport (planned)
+
+Decisions #17 and #25 are locked by ADR-0010 and ADR-0011. The tool handlers,
+retry, framing, tool-error mapping and audit are transport-independent and
+MUST NOT be duplicated or changed here; only configuration, the composition
+root and per-transport modules change.
+
+**⏸ REVIEW GATE: do not start implementation until the maintainer has
+approved this task list.**
+
+- [ ] RED `tests/mcp_http.rs`: spawn the binary with
+      `PLANNER_MCP_TRANSPORT=http` on a loopback port, drive `rmcp`'s
+      Streamable HTTP client through `initialize` / `tools/list` /
+      `tools/call`, and assert the same annotations, framing, `isError` codes
+      and read-scope gating as the stdio suite
+- [ ] RED config tests: parse `stdio`/`http`, default to `stdio`, reject a
+      non-loopback `PLANNER_MCP_ADDR`, validate allowed hosts/origins, and
+      prove no credential enters config
+- [ ] `src/config/env.rs`: add `PLANNER_MCP_TRANSPORT`, `PLANNER_MCP_ADDR`
+      (default `127.0.0.1:8081`) and loopback-only host/origin allowlists
+- [ ] `Cargo.toml`: enable `rmcp/transport-streamable-http-server`, add `axum`
+      and `tokio/net`; no second HTTP stack for the upstream client
+- [ ] `src/mcp/stdio.rs`: move the current `stdio()` + `waiting()` wiring out
+      of `main.rs`
+- [ ] `src/mcp/http.rs`: `StreamableHttpService` factory from a cloned
+      `Server<T>`, axum router at `/mcp`, host/origin validation, graceful
+      shutdown
+- [ ] `src/mcp/transport.rs`: `TransportConfig` enum, `ServeError`, one
+      `serve(server, config)` dispatch; `main.rs` reduced to a single call
+- [ ] `tests/mcp_http.rs` security: no key in HTTP headers/logs, non-loopback
+      bind rejected, foreign origin rejected, request-size limits inherited
+- [ ] Docs: AGENTS.md §3 map / §5 commands / §11 checklist / §16, README
+      config table plus HTTP and container registration examples,
+      ARCHITECTURE diagram; `CHANGELOG.md` `[0.3.0]` and tag `v0.3.0`
+- [ ] CI: add HTTP suite to gates; extend e2e to the HTTP transport
+- [ ] gates green; coverage floors not regressed; TASKS.md updated
+- ⏸ checkpoint: review before merge.
+
+**G7 exit criterion:** both transports expose the same six tools with the same
+safety properties; HTTP is opt-in and loopback-only; stdio registrations are
+unchanged.
+
+Rough estimate for G0–G7: **~6–9 PRs / 4–7 focused days** for G0–G5, a small
+packaging PR for G6, and ~2–4 focused days for G7; resources/prompts and
+multi-instance state remain deferred/out of scope.
 
 ## Decisions (mirrors AGENTS.md §16 — see the register for full text)
 
@@ -219,7 +261,7 @@ and prompts.
 | 14 | Tool annotations | readOnly / destructive / idempotent / openWorld=false | locked — ADR-0004 |
 | 15 | Key issuance | client never generates keys | locked |
 | 16 | Coverage thresholds | config 80 / audit 80 / client.retry 80 / mcp 70 | locked — ADR-0005 |
-| 17 | Loopback HTTP/SSE transport | deferred | deferred |
+| 17 | Loopback HTTP/SSE transport | opt-in `http`, stdio default, loopback-only | locked — ADR-0010 |
 | 18 | Resources + prompts | deferred to v1.1 | deferred |
 | 19 | Multi-instance / offline cache | out of scope v1 | out of scope |
 | 20 | MCP spec version | 2026-07-28 (legacy 2025-11-25 handshake) | locked — ADR-0003 |
@@ -227,3 +269,4 @@ and prompts.
 | 22 | ETag version normalization | transport adapter injects version from header | locked — ADR-0008 |
 | 23 | Container packaging (Dockerfile) | stdio-only image via parent build context; Docker + Podman | locked — ADR-0009 |
 | 24 | CI toolchain / tool installation | `dtolnay/rust-toolchain@master` + `toolchain:`; prebuilt supply-chain tools | locked — AGENTS.md §17 |
+| 25 | MCP transport module layout | `stdio.rs` + `http.rs` behind one `TransportConfig` enum | locked — ADR-0011 |

@@ -199,7 +199,9 @@ tree inventory (§2.7). Properties worth knowing when interpreting the diff:
   trust and error presentation are this crate's job (ADR-0001).
 - **The MCP layer is a presentation boundary.** It registers tools with
   correct annotations and schemas, gates tools by scope, and converts client
-  errors to MCP tool errors. It never builds an HTTP request itself.
+  errors to MCP tool errors. It never builds an upstream HTTP request itself.
+  Transport selection is enum-dispatched in `mcp::transport`; `main` calls one
+  `serve` function and contains no transport logic (ADR-0011).
 - **`config` and `audit` are leaves.** Only `main` imports them; `main` builds
   the client and injects it into `mcp::server`'s state.
 - **Errors:** `thiserror` enums per layer, converted with `From`; the MCP layer
@@ -463,7 +465,7 @@ proposed, open, deferred, or out of scope. Delivery order is tracked in
 | 14 | Tool annotations | `readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint: false` | locked — ADR-0004 |
 | 15 | Key issuance | client never generates keys; operator uses `planner-server keys` | locked |
 | 16 | Coverage thresholds | config ≥ 80 / audit ≥ 80 / client/retry ≥ 80 / mcp ≥ 70 | locked — ADR-0005 |
-| 17 | Loopback HTTP/SSE transport | deferred; stdio only in v1 | deferred |
+| 17 | Loopback HTTP/SSE transport | opt-in `http` at `127.0.0.1:8081`; stdio stays default | locked — ADR-0010 |
 | 18 | Resources (`planner://tasks/{id}`) + prompts | deferred to v1.1 | deferred |
 | 19 | Multi-instance config / offline task cache | out of scope v1 | out of scope |
 | 20 | MCP spec version | 2026-07-28 via `rmcp` 3.12.1 (legacy 2025-11-25 handshake) | locked — ADR-0003 |
@@ -471,6 +473,7 @@ proposed, open, deferred, or out of scope. Delivery order is tracked in
 | 22 | ETag version normalization | transport adapter injects `attributes.version` from the header | locked — ADR-0008 |
 | 23 | Container packaging (Dockerfile) | stdio-only image via parent build context; Docker + Podman | locked — ADR-0009 |
 | 24 | CI toolchain / tool installation | `dtolnay/rust-toolchain@master` + `toolchain:`; prebuilt supply-chain tools | locked — §17 |
+| 25 | MCP transport module layout | `stdio.rs` + `http.rs` behind one `TransportConfig` enum; no shared trait | locked — ADR-0011 |
 
 ## 17. Future-work guardrails (lessons from G0–G5)
 
@@ -502,3 +505,6 @@ These are the pitfalls already hit once; they bind later groups and reviews.
   remains meaningful.
 - **Release tags point at release commits.** Doc/CI-only commits after a tag
   need no version bump; packaging work goes through its own group below.
+- **HTTP is opt-in and loopback-only.** Never bind a non-loopback address or
+  widen `allowed_hosts`/`allowed_origins` without a new ADR; stdio remains the
+  default and the key never appears in HTTP headers or logs (ADR-0010).

@@ -99,21 +99,22 @@ and tested; vendored spec matches upstream; no secret in any error message.
 
 ## G2 — MCP layer: tools over stdio
 
-- [ ] RED `tests/mcp_tools.rs` — drive `initialize` / `tools/list` /
+- [x] RED `tests/mcp_tools.rs` — drive `initialize` / `tools/list` /
       `tools/call` over real stdio pipes against the mock upstream
-- [ ] `src/mcp/server.rs` — stdio JSON-RPC server, tool registry, annotations,
-      `openWorldHint: false`
-- [ ] `src/mcp/handlers/tasks.rs` — the five task tools, with `etag` required
-      on update/delete and scope gating (`read` → write tools **not registered**)
-- [ ] `src/mcp/handlers/health.rs` — `planner_health`
-- [ ] `src/mcp/content.rs` — untrusted task text framed as quoted data;
+- [x] `src/mcp/server.rs` — `rmcp` 3.12.1 stdio server, tool registry,
+      annotations, `openWorldHint: false`
+- [x] `src/mcp/handlers/tasks.rs` — the five task tools, with `etag` required
+      on update/delete and scope gating (`read` → write tools removed from the
+      router)
+- [x] `src/mcp/handlers/health.rs` — `planner_health`
+- [x] `src/mcp/content.rs` — untrusted task text framed as quoted data;
       control/tag-like sequences escaped; never in tool descriptions/prompts
-- [ ] `src/mcp/error.rs` — stable tool errors with `isError: true`; no raw
+- [x] `src/mcp/error.rs` — stable tool errors with `isError: true`; no raw
       upstream bodies/headers
-- [ ] tool tests assert `isError`, annotations, missing `etag` rejection,
+- [x] tool tests assert `isError`, annotations, missing `etag` rejection,
       `read`-scope gating, and data framing of injected task text
-- [ ] gates green; `CHANGELOG.md` entry; TASKS.md updated
-- ⏸ checkpoint: lock credential source precedence (#7) before G3.
+- [x] gates green; `CHANGELOG.md` entry; TASKS.md updated
+- ⏸ checkpoint: credential precedence locked by ADR-0006; proceed to G3.
 
 **G2 exit criterion:** `tools/list` shows exactly the tools allowed by scope;
 every result is framed; every failure is a safe tool error.
@@ -177,20 +178,20 @@ transport, resources and prompts.
 | 2 | Language / toolchain | Rust, edition 2024, 1.100.1 | locked |
 | 3 | MCP transport | stdio only in v1 | locked |
 | 4 | Tool surface | 6 thin tools; resources/prompts deferred | locked |
-| 5 | MCP SDK crate | official SDK (e.g. `rmcp`), pinned | G0 — open |
+| 5 | MCP SDK crate | `rmcp` pinned to `=3.12.1` | locked — ADR-0003 |
 | 6 | HTTP client stack | inherited from `planner-client`: `reqwest` 0.13 + rustls | locked — ADR-0001 |
-| 7 | Credential source precedence | env → `0600` file → keychain (deferred) | G2 — proposed |
-| 8 | Default scope / tool gating | `read`; write tools not registered | G0 — proposed |
+| 7 | Credential source precedence | env → `0600` file → keychain (deferred) | locked — ADR-0006 |
+| 8 | Default scope / tool gating | `read`; write tools removed from router | locked — ADR-0004 |
 | 9 | ETag exposure | explicit `etag` arg; returned by get/create/update | locked |
 | 10 | Untrusted content policy | fenced data block, never instructions | locked |
 | 11 | Upstream contract source | vendored OpenAPI, drift-checked | locked |
 | 12 | Retry policy | max 2 retries via `RetryPolicy`, honor `Retry-After` | locked — ADR-0002 |
-| 13 | Local audit | append-only redacted JSONL, label not value | G3 — proposed |
-| 14 | Tool annotations | readOnly / destructive / idempotent / openWorld=false | G0 — proposed |
+| 13 | Local audit | append-only redacted JSONL, label not value | locked — ADR-0007 |
+| 14 | Tool annotations | readOnly / destructive / idempotent / openWorld=false | locked — ADR-0004 |
 | 15 | Key issuance | client never generates keys | locked |
-| 16 | Coverage thresholds | 90 / 80 / 70 / 80 | G0 — proposed (ADR) |
+| 16 | Coverage thresholds | config 80 / audit 80 / client.retry 80 / mcp 70 | locked — ADR-0005 |
 | 17 | Loopback HTTP/SSE transport | deferred | deferred |
 | 18 | Resources + prompts | deferred to v1.1 | deferred |
 | 19 | Multi-instance / offline cache | out of scope v1 | out of scope |
-| 20 | MCP spec version | pin date-stamped version implemented by SDK | G0 — open |
+| 20 | MCP spec version | 2026-07-28 (legacy 2025-11-25 handshake) | locked — ADR-0003 |
 | 21 | Reuse `planner-client` library | path + version dependency; façades, no local domain/client trees | locked — ADR-0001 |

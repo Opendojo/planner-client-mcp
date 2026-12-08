@@ -1,11 +1,14 @@
-//! Composition root: CLI, configuration, client construction and injection.
+//! Composition root: CLI, configuration, client construction and stdio wiring.
 
 use std::process::ExitCode;
 use std::time::Duration;
 
+use planner_client_mcp::audit::{AuditError, AuditWriter};
 use planner_client_mcp::client::{Client, Error as UpstreamError, ReqwestTransport};
 use planner_client_mcp::config::{Config, ConfigError, Credential, CredentialError};
 use planner_client_mcp::mcp::Server;
+use rmcp::ServiceExt;
+use rmcp::transport::stdio;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -14,8 +17,12 @@ enum StartupError {
     Config(#[from] ConfigError),
     #[error("credential: {0}")]
     Credential(#[from] CredentialError),
+    #[error("audit: {0}")]
+    Audit(#[from] AuditError),
     #[error("upstream client: {0}")]
     Upstream(Box<UpstreamError>),
+    #[error("MCP server: {0}")]
+    Mcp(String),
     #[error("unknown argument: {0}")]
     UnknownArgument(String),
 }
@@ -32,8 +39,9 @@ impl From<Box<UpstreamError>> for StartupError {
     }
 }
 
-fn main() -> ExitCode {
-    match run() {
+#[tokio::main]
+async fn main() -> ExitCode {
+    match run().await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("planner-client-mcp: {error}");
@@ -42,13 +50,13 @@ fn main() -> ExitCode {
     }
 }
 
-fn run() -> Result<(), StartupError> {
+async fn run() -> Result<(), StartupError> {
     match std::env::args().nth(1).as_deref() {
         Some("--version") | Some("-V") => {
             println!("planner-client-mcp {}", env!("CARGO_PKG_VERSION"));
             return Ok(());
         }
-        Some("doctor") => return doctor(),
+        Some("doctor") => return doctor().await,
         Some(other) => return Err(StartupError::UnknownArgument(other.to_owned())),
         None => {}
     }
@@ -56,9 +64,17 @@ fn run() -> Result<(), StartupError> {
     let config = Config::from_env()?;
     let credential = Credential::from_env_and_config(&config)?;
     let client = build_client(&config, &credential)?;
-    let _server = Server::new(client);
+    let audit = AuditWriter::new(&config.audit_file)?;
+    let server = Server::new(client, config, audit);
 
-    eprintln!("planner-client-mcp: G0 wiring complete; stdio tools arrive in G2");
+    let service = server
+        .serve(stdio())
+        .await
+        .map_err(|error| StartupError::Mcp(error.to_string()))?;
+    service
+        .waiting()
+        .await
+        .map_err(|error| StartupError::Mcp(error.to_string()))?;
     Ok(())
 }
 
@@ -75,18 +91,16 @@ fn build_client(
     builder.build().map_err(Box::new)
 }
 
-fn doctor() -> Result<(), StartupError> {
+async fn doctor() -> Result<(), StartupError> {
     let config = Config::from_env()?;
     let credential = Credential::from_env_and_config(&config)?;
+    let client = build_client(&config, &credential)?;
+    client.ready().await?;
     println!(
-        "config: ok ({} scope), credential: present ({})",
+        "config: ok ({} scope), credential: present ({}), upstream: ready",
         config.scope.as_str(),
-        {
-            let _ = credential.as_str();
-            config.key_label
-        }
+        config.key_label
     );
-    println!("upstream probe: arrives in G3");
     Ok(())
 }
 

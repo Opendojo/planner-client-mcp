@@ -1,9 +1,10 @@
+use planner_client_mcp::audit::AuditWriter;
 use planner_client_mcp::client::{Client, Request, Response, Transport, TransportError};
 use planner_client_mcp::config::Config;
 use planner_client_mcp::domain::{ETag, TaskStatus};
 use planner_client_mcp::mcp::Server;
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct FakeTransport;
 
 impl Transport for FakeTransport {
@@ -31,7 +32,10 @@ fn the_client_is_injected_without_exposing_the_key() {
         "planner_test_secret",
     )
     .expect("client");
-    let server = Server::new(client);
+    let dir = tempfile::tempdir().expect("tempdir");
+    let audit = AuditWriter::new(dir.path().join("audit.jsonl")).expect("audit");
+    let config = Config::from_vars(Vec::<(String, String)>::new()).expect("config");
+    let server = Server::new(client, config, audit);
 
     let debug = format!("{server:?}");
     assert!(!debug.contains("planner_test_secret"));

@@ -217,7 +217,8 @@ Binding rules: [AGENTS.md](AGENTS.md). Mental model and diagrams:
 [TASKS.md](TASKS.md). Decisions: [`docs/adr/`](docs/adr/) — ADR-0001 records
 why the upstream HTTP client and task model come from `planner-client`
 instead of being duplicated in this crate; ADR-0002 locks the bounded retry
-policy.
+policy, ADR-0003 pins the `rmcp` SDK and MCP 2026-07-28 spec, and ADR-0004
+locks annotations and scope gating.
 
 ```bash
 ./script/ci-local.sh                 # all merge gates

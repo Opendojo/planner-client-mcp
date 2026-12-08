@@ -444,20 +444,20 @@ proposed, open, deferred, or out of scope. Delivery order is tracked in
 | 2 | Language / toolchain | Rust, edition 2024, channel 1.100.1 | locked |
 | 3 | MCP transport | stdio only in v1; no open ports | locked |
 | 4 | Tool surface | 6 thin per-operation tools; resources/prompts deferred | locked |
-| 5 | MCP SDK crate | official SDK (e.g. `rmcp`), exact version pinned via ADR | open — G0 |
+| 5 | MCP SDK crate | `rmcp` pinned to `=3.12.1`; stdio via its transport | locked — ADR-0003 |
 | 6 | HTTP client stack | inherited from `planner-client` (`reqwest` 0.13 + rustls); no second stack | locked — ADR-0001 |
-| 7 | Credential source precedence | env → `0600` file → keychain (keychain deferred) | proposed — G2 |
-| 8 | Default scope / tool gating | `read` default; write tools not registered unless `PLANNER_SCOPE=write` | proposed — G0 |
+| 7 | Credential source precedence | env → `0600` file → keychain (deferred); label only in audit | locked — ADR-0006 |
+| 8 | Default scope / tool gating | `read` default; write tools removed from the router unless `PLANNER_SCOPE=write` | locked — ADR-0004 |
 | 9 | ETag exposure | explicit `etag` arg on update/delete; returned by get/create/update | locked |
 | 10 | Untrusted content policy | fenced data block, never instructions; `mcp::content` is the enforcement point | locked |
 | 11 | Upstream contract source | vendored OpenAPI, drift-checked against `/api/v1/openapi.json` | locked |
 | 12 | Retry policy | max 2 retries via `RetryPolicy`, honor `Retry-After`; no retry on 409/412/TLS | locked — ADR-0002 |
-| 13 | Local audit | append-only redacted JSONL; `PLANNER_KEY_LABEL`, never key value | proposed — G3 |
-| 14 | Tool annotations | `readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint: false` | proposed — G2 |
+| 13 | Local audit | append-only redacted JSONL; `PLANNER_KEY_LABEL`, never key value | locked — ADR-0007 |
+| 14 | Tool annotations | `readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint: false` | locked — ADR-0004 |
 | 15 | Key issuance | client never generates keys; operator uses `planner-server keys` | locked |
-| 16 | Coverage thresholds | domain ≥ 90 / client ≥ 80 / mcp ≥ 70 / config ≥ 80 | proposed — ADR at G0 |
+| 16 | Coverage thresholds | config ≥ 80 / audit ≥ 80 / client/retry ≥ 80 / mcp ≥ 70 | locked — ADR-0005 |
 | 17 | Loopback HTTP/SSE transport | deferred; stdio only in v1 | deferred |
 | 18 | Resources (`planner://tasks/{id}`) + prompts | deferred to v1.1 | deferred |
 | 19 | Multi-instance config / offline task cache | out of scope v1 | out of scope |
-| 20 | MCP spec version | pin the date-stamped version implemented by the chosen SDK; record in CHANGELOG | open — G0 |
+| 20 | MCP spec version | 2026-07-28 via `rmcp` 3.12.1 (legacy 2025-11-25 handshake) | locked — ADR-0003 |
 | 21 | Reuse `planner-client` library | path + version dependency; façades, no local domain/client trees | locked — ADR-0001 |

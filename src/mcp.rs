@@ -1,25 +1,13 @@
-//! MCP presentation layer.
+//! MCP presentation layer: tools, annotations, scope gating and framing.
 //!
-//! G0 holds only the state injected by `main`: a typed upstream client with no
-//! credential surface. Tool registration, annotations, scope gating and
-//! untrusted-content framing arrive in G2.
+//! The stdio server is built from the injected upstream client; it never
+//! builds an HTTP request or sees the credential. Untrusted task text is
+//! framed by [`content`] and all failures become safe tool errors via
+//! [`error`].
 
-use crate::client::{Client, Transport};
+pub mod content;
+pub mod error;
+pub mod handlers;
+pub mod server;
 
-/// State shared by the MCP tools once they are registered.
-#[derive(Debug)]
-pub struct Server<T: Transport> {
-    client: Client<T>,
-}
-
-impl<T: Transport> Server<T> {
-    /// Build the MCP state from a client constructed by the composition root.
-    pub fn new(client: Client<T>) -> Self {
-        Self { client }
-    }
-
-    /// Borrow the injected upstream client.
-    pub fn client(&self) -> &Client<T> {
-        &self.client
-    }
-}
+pub use server::Server;

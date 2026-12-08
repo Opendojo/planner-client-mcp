@@ -11,14 +11,19 @@ license = "AGPL-3.0-or-later"
 # Typed upstream client and pure model types (ADR-0001). Keep the version
 # alongside the path so the dependency can move to the registry unchanged.
 planner-client = { version = "0.2", path = "../planner-client-rust" }
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 # Bounded retry sleep + async tests (ADR-0002); no new HTTP stack.
-tokio = { version = "1", features = ["macros", "rt", "time"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "process"] }
+# Official MCP SDK, exact pin; chrono default feature omitted (ADR-0003).
+rmcp = { version = "=3.12.1", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+schemars = "1"
 
 [dev-dependencies]
 tempfile = "3"
+rmcp = { version = "=3.12.1", default-features = false, features = ["base64", "macros", "server", "client", "transport-io", "transport-child-process"] }
 
 [lints.rust]
 unsafe_code = "forbid"

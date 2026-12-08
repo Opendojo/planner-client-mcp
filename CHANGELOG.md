@@ -32,3 +32,12 @@ first, follow SemVer, and match `version` in `Cargo.toml`. Binding rules:
   retry on 409/412/TLS (ADR-0002).
 - Vendored `openapi/planner.openapi.yaml` from `planner-server` with a drift
   test.
+- Added the stdio MCP server on `rmcp` 3.12.1 (MCP spec 2026-07-28; legacy
+  2025-11-25 handshake) with six thin tools, annotations and typed schemas
+  (ADR-0003, ADR-0004).
+- Gated tools structurally: a `read` scope removes write tools from
+  `tools/list` and rejects their calls; `etag` is required on update/delete.
+- Added untrusted-content framing and stable `isError` tool errors; raw task
+  text and upstream detail never reach tool descriptions or prompts.
+- Added real-stdio tool tests with a mock upstream, including scope gating,
+  annotations, injected text framing and audit redaction.

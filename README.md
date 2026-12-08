@@ -151,6 +151,62 @@ ETag. An illegal status change returns `illegal_transition` with the legal
 next states. The upstream API is documented in
 [planner-server's OpenAPI artifact](https://github.com/Opendojo/planner-server/blob/main/openapi/planner.openapi.yaml).
 
+## Docker / Podman
+
+Containerized AI clients can spawn the bridge instead of a host binary. The
+image is stdio-only: it publishes **no port**, runs no daemon and bakes in no
+credential. Both engines build the same Dockerfile. Because of the
+`planner-client` path dependency, the build context must contain the sibling
+checkout — keep the two repositories side by side, then:
+
+```bash
+# Podman (rootless friendly) — one command from this repository
+bash script/docker-build.sh podman planner-client-mcp:local
+# Docker: same script, first argument `docker`
+```
+
+Run it with `-i` so the AI client can speak JSON-RPC over stdin/stdout:
+
+```bash
+mkdir -p ./data
+# store your 0600 key at ./key, then:
+podman run --rm -i --userns keep-id \
+  -e PLANNER_BASE_URL=https://planner.example \
+  -e PLANNER_SCOPE=read \
+  -v "$PWD/key:/run/secrets/planner-key:ro,Z" \
+  -v "$PWD/data:/data:Z" \
+  planner-client-mcp:local
+```
+
+For Docker, drop `--userns keep-id` and the `:z`/`:Z` mount suffixes; use
+`-v "$PWD/key:/run/secrets/planner-key:ro"` and
+`-v "$PWD/data:/data"`. The container runs as UID 10001, so on Docker make
+`./data` writable by that UID. The audit log is written to `/data/audit.jsonl`;
+nothing in the image contains the key.
+
+An AI client registration using Podman:
+
+```json
+{
+  "mcpServers": {
+    "planner": {
+      "command": "podman",
+      "args": [
+        "run", "--rm", "-i", "--userns", "keep-id",
+        "-e", "PLANNER_BASE_URL=https://planner.example",
+        "-e", "PLANNER_SCOPE=read",
+        "-v", "/absolute/path/key:/run/secrets/planner-key:ro,Z",
+        "-v", "/absolute/path/data:/data:Z",
+        "planner-client-mcp:local"
+      ]
+    }
+  }
+}
+```
+
+Smoke-test an image with either engine:
+`bash script/docker-smoke.sh podman planner-client-mcp:local`.
+
 ## Configuration
 
 | Variable | Default | Purpose |

@@ -1,0 +1,7 @@
+.git
+target
+data
+config/*.local.*
+config/keys.json
+*.key
+*.pem

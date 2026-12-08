@@ -1,0 +1,62 @@
+name: Docker
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - src/**
+      - script/docker-smoke.sh
+      - script/docker-build.sh
+      - .github/workflows/docker.yml
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - src/**
+      - script/docker-smoke.sh
+      - script/docker-build.sh
+      - .github/workflows/docker.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: planner-client-mcp
+      - uses: actions/checkout@v7
+        with:
+          repository: Opendojo/planner-client-rust
+          ref: v0.2.0
+          path: planner-client-rust
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: planner-client-mcp/Dockerfile
+          load: true
+          tags: planner-client-mcp:ci
+          provenance: false
+
+      - name: Smoke test image
+        run: bash planner-client-mcp/script/docker-smoke.sh docker planner-client-mcp:ci
+
+      # Publishing to GHCR is deliberately opt-in (ADR-0009).

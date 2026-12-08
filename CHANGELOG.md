@@ -4,6 +4,20 @@ All notable changes to this project are documented here. Sections are newest
 first, follow SemVer, and match `version` in `Cargo.toml`. Binding rules:
 [AGENTS.md §14](AGENTS.md#14-changelog).
 
+## Release [0.2.0] - 2026-12-08
+
+### [0.2.0] 2026-12-08 — Container packaging for stdio AI clients
+
+- Added a multi-stage Dockerfile built from the parent context so the
+  `planner-client` path dependency is available; no port, daemon or credential
+  is baked into the image (ADR-0009).
+- Added `script/docker-build.sh` and `script/docker-smoke.sh`, both working
+  with Docker and rootless Podman (SELinux `:z` mounts documented).
+- Added a path-gated Docker CI job and a README section showing one-command
+  builds and AI-client registration with `podman run -i`.
+- Verified a real Podman image: `initialize`, `tools/list` and a tool call work
+  over stdio with a read-only mounted key and a writable audit directory.
+
 ## Release [0.1.0] - 2026-12-08
 
 ### [0.1.0] 2026-12-08 — First public release of the local MCP bridge

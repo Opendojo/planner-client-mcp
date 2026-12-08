@@ -469,7 +469,7 @@ proposed, open, deferred, or out of scope. Delivery order is tracked in
 | 20 | MCP spec version | 2026-07-28 via `rmcp` 3.12.1 (legacy 2025-11-25 handshake) | locked — ADR-0003 |
 | 21 | Reuse `planner-client` library | path + version dependency; façades, no local domain/client trees | locked — ADR-0001 |
 | 22 | ETag version normalization | transport adapter injects `attributes.version` from the header | locked — ADR-0008 |
-| 23 | Container packaging (Dockerfile) | proposed next step (G6); stdio-only image, no ports or baked keys | proposed — G6 |
+| 23 | Container packaging (Dockerfile) | stdio-only image via parent build context; Docker + Podman | locked — ADR-0009 |
 | 24 | CI toolchain / tool installation | `dtolnay/rust-toolchain@master` + `toolchain:`; prebuilt supply-chain tools | locked — §17 |
 
 ## 17. Future-work guardrails (lessons from G0–G5)

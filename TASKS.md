@@ -177,21 +177,23 @@ It must stay stdio-only — no `EXPOSE`, no daemon, no baked credential. The
 build context has to include the sibling `planner-client-rust` checkout
 because of the path dependency (AGENTS.md §17).
 
-- [ ] RED `script/docker-smoke.sh`: image answers `--version`, accepts a
+- [x] RED `script/docker-smoke.sh`: image answers `--version`, accepts a
       synthetic key through env/file, and contains no key material in layers
-- [ ] `Dockerfile`: `rust:1.100.1-bookworm` builder with sibling source in
+- [x] `Dockerfile`: `rust:1.100.1-bookworm` builder with sibling source in
       context, `cargo build --release --locked`; `debian:bookworm-slim`
       runtime, non-root user, bridge as `ENTRYPOINT`, no `EXPOSE`
-- [ ] `.dockerignore`: exclude `target/`, `data/`, `config/*.local.*`, `.git/`
-- [ ] README "Docker" section: `docker run -i` registration example; bare
-      binary remains the primary install
-- [ ] Optional `docker.yml` CI job gated on packaging paths; not a release gate
-- [ ] gates green; `CHANGELOG.md` entry; TASKS.md updated
+- [x] `.dockerignore`: exclude `target/`, `data/`, `config/*.local.*`, `.git/`
+- [x] README "Docker / Podman" section: Docker and Podman `run -i` examples,
+      SELinux `:z` note and AI-client registration; bare binary remains the
+      primary install
+- [x] `script/docker-build.sh` helper and optional path-gated `docker.yml` CI
+      job; publishing to GHCR remains opt-in
+- [x] gates green; `CHANGELOG.md` entry; TASKS.md updated
 - ⏸ checkpoint: confirm demand before publishing an image to GHCR.
 
-**G6 exit criterion:** smoke test passes; stdio works under `docker run -i`;
-no ports, no daemon, no secret in the image. Lock decision #23 with an ADR
-before implementation.
+**G6 exit criterion:** smoke test passes; stdio verified under `podman run -i`
+with a mounted key and writable audit dir; no ports, no daemon, no secret in
+the image. Decision #23 locked by ADR-0009.
 
 Rough estimate for G0–G6: **~6–9 PRs / 4–7 focused days** for G0–G5, plus a
 small optional packaging PR for G6; excluding deferred transport, resources
@@ -223,5 +225,5 @@ and prompts.
 | 20 | MCP spec version | 2026-07-28 (legacy 2025-11-25 handshake) | locked — ADR-0003 |
 | 21 | Reuse `planner-client` library | path + version dependency; façades, no local domain/client trees | locked — ADR-0001 |
 | 22 | ETag version normalization | transport adapter injects version from header | locked — ADR-0008 |
-| 23 | Container packaging (Dockerfile) | proposed next step (G6); stdio-only image, no ports or baked keys | proposed — G6 |
+| 23 | Container packaging (Dockerfile) | stdio-only image via parent build context; Docker + Podman | locked — ADR-0009 |
 | 24 | CI toolchain / tool installation | `dtolnay/rust-toolchain@master` + `toolchain:`; prebuilt supply-chain tools | locked — AGENTS.md §17 |

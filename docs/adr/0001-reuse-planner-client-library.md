@@ -10,7 +10,7 @@ for implementing a pure `domain` module (status graph, ETag grammar, task
 mirrors, validation) and an upstream `client` module (JSON:API envelopes,
 Bearer injection, transport, error mapping) from scratch. The sibling
 repository `../planner-client-rust` already publishes exactly that surface as
-the library crate `planner-client` (now v0.2.0): a tagged, AGPL-3.0-or-later,
+the library crate `planner-client` (now v0.3.0): a tagged, AGPL-3.0-or-later,
 edition-2024, Rust-1.100.1 crate with tests, CI, and a public `Transport`
 seam. Duplicating it would create two sources of truth for security-sensitive
 wire rules and delay the MCP work that is this project's actual purpose.
@@ -20,7 +20,7 @@ wire rules and delay the MCP work that is this project's actual purpose.
 Depend on `planner-client` with both a version and a path:
 
 ```toml
-planner-client = { version = "0.2", path = "../planner-client-rust" }
+planner-client = { version = "0.3", path = "../planner-client-rust" }
 ```
 
 `src/domain.rs` and `src/client.rs` become documentation-bearing façades that
@@ -35,8 +35,10 @@ disabled. When the crate is published, the path component may be dropped
 without changing any code.
 
 No change to the sibling crate was required by this decision. The maintainer
-subsequently released `planner-client` 0.2.0 with CA-file support and typed
-error predicates; this crate raised its version requirement in step.
+subsequently released 0.2.0 (CA-file support, typed error predicates) and 0.3.0
+(generic filters and multi-key sorting); this crate keeps its version
+requirement in step. The 0.3 query grammar is additive — the legacy
+`status`/`assignee`/`sort` aliases used by our tools remain supported.
 
 ## Consequences
 

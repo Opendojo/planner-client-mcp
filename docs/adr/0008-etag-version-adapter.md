@@ -8,7 +8,7 @@
 G4's real-server test exposed a contract mismatch: `planner-server` returns
 `"v{n}"` in the `ETag` header but deliberately omits `version` from the
 task's `attributes` (see `planner-server/src/api/jsonapi.rs::task_resource`).
-`planner-client` 0.2.0 requires `attributes.version` when decoding a task, so
+`planner-client` 0.3.0 requires `attributes.version` when decoding a task, so
 every real GET/POST/PATCH failed with `Decode("missing field version")`. The
 mock upstream used by earlier groups included the field and hid the mismatch.
 Changing the sibling library would violate the "adopt as-is" decision in

@@ -339,14 +339,18 @@ cargo test --test e2e -- --ignored --nocapture
 ```
 
 **Upstream dependency.** `Cargo.toml` keeps the version requirement next to
-the local path: `planner-client = { version = "0.2", path = "../planner-client-rust" }`.
+the local path: `planner-client = { version = "0.3", path = "../planner-client-rust" }`.
 Clone both repositories as siblings for development. Once `planner-client`
-0.2.x is published, delete `path = …` — nothing else changes. Until then, an
+0.3.x is published, delete `path = …` — nothing else changes. Until then, an
 external contributor can substitute a git dependency pinned to the pushed tag:
 
 ```toml
-planner-client = { git = "https://github.com/Opendojo/planner-client-rust.git", tag = "v0.2.0" }
+planner-client = { git = "https://github.com/Opendojo/planner-client-rust.git", tag = "v0.3.0" }
 ```
+
+`planner-client` 0.3 exposes the server's generic `filter[field][op]` grammar
+and multi-key sorting (`Filter`, `SortSpec`); tool schemas can adopt those
+later without changing the HTTP layer.
 
 TLS with a self-signed upstream is configured through the library:
 `Client::builder(...).ca_file(PLANNER_CA_FILE)?.build()?`. Verification is

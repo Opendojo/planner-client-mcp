@@ -4,6 +4,18 @@ All notable changes to this project are documented here. Sections are newest
 first, follow SemVer, and match `version` in `Cargo.toml`. Binding rules:
 [AGENTS.md §14](AGENTS.md#14-changelog).
 
+## Release [0.3.1] - 2026-12-08
+
+### [0.3.1] 2026-12-08 — Track planner-client and planner-server 0.3.0
+
+- Raised the `planner-client` requirement to `0.3` and pinned both sibling
+  checkouts (client and server) to tag `v0.3.0` in CI.
+- Refreshed the vendored OpenAPI artifact from the server 0.3.0 contract; its
+  new `filter[...]` parameters are additive and the legacy aliases used by the
+  MCP tools remain valid.
+- Updated the ADRs and AGENTS.md guardrails to keep the pins, vendored spec and
+  client version moving together.
+
 ## Release [0.3.0] - 2026-12-08
 
 ### [0.3.0] 2026-12-08 — Opt-in loopback HTTP MCP transport

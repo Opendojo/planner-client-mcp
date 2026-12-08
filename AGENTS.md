@@ -497,9 +497,11 @@ These are the pitfalls already hit once; they bind later groups and reviews.
 - **Push CI fixes.** A workflow corrected locally but not pushed leaves the
   remote job running the stale version. Verify `origin/main` after any CI
   change before treating a red badge as an upstream problem.
-- **Every building job checks out the siblings.** The path dependency and the
-  drift/e2e checks need `../planner-client-rust` (tag `v0.2.0`) and
-  `../planner-server` (`main`) in each job that compiles or tests.
+- **Every building job checks out the siblings at pinned refs.** The path
+  dependency and drift/e2e checks need `../planner-client-rust` (tag `v0.2.0`)
+  and `../planner-server` (tag `v0.2.1`, matching the vendored OpenAPI) in each
+  job that compiles or tests. Bump the pin, the vendored spec and the client
+  together when adopting a newer upstream contract.
 - **E2E is opt-in and environment-aware.** `tests/e2e.rs` is `#[ignore]`d,
   spawns the real server with a synthetic key, and locates the DuckDB shared
   library for `DYLD_LIBRARY_PATH` / `LD_LIBRARY_PATH`. Keep it out of the

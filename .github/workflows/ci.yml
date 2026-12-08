@@ -29,7 +29,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Opendojo/planner-server
-          ref: main
+          # Vendored openapi/planner.openapi.yaml and the e2e harness target
+          # this release; bump together when adopting a newer contract.
+          ref: v0.2.1
           path: planner-server
 
       - name: Install pinned Rust toolchain
@@ -95,7 +97,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Opendojo/planner-server
-          ref: main
+          # Vendored openapi/planner.openapi.yaml and the e2e harness target
+          # this release; bump together when adopting a newer contract.
+          ref: v0.2.1
           path: planner-server
       - name: Install pinned Rust toolchain
         uses: dtolnay/rust-toolchain@master
